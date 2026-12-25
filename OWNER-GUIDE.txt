@@ -1,0 +1,765 @@
+=====================================================================
+ SRI GANESH ELECTRICALS - COMPLETE OWNER'S GUIDE
+ For people with ZERO coding knowledge
+=====================================================================
+
+How to read this guide
+----------------------
+- Read PART 1 once to understand how everything fits together.
+- Use PART 2 to put your products in. This is the part you will use
+  most often.
+- Use PART 3 to manage customers and prices.
+- PART 4 explains "environment variables" (the secret settings of the
+  website) in simple words.
+- PART 5 is the daily / weekly / monthly routine.
+- PART 6 is "something looks wrong - what do I do?".
+- PART 7 is a quick-reference card you can print.
+
+Words you will see (simple meanings)
+------------------------------------
+Website ........ the shop that your customers see on their phones.
+Google Sheet ... an online spreadsheet (like Excel). THIS is where you
+                 type your products and prices. It is the "master list".
+Sync ........... copying the products from the Google Sheet to the
+                 website. The website never reads the Sheet live; it
+                 keeps its own copy and refreshes it when you "Sync".
+Admin .......... a person who can run the shop settings (you and your team).
+Approved
+customer ....... a customer you have allowed to see prices.
+Environment
+variable ....... a secret setting (like a password or a Sheet number)
+                 that is stored safely on the website host, not inside
+                 the website pages.
+Vercel ......... the company that runs your website on the internet.
+Clerk .......... the service that handles customer sign-up and sign-in.
+MongoDB Atlas .. the online "storage cupboard" where the website keeps
+                 its synced products, private prices and customer list.
+Google Cloud
+Service Account  a robot Google account. You share your Sheet with it so
+                 the website may READ the Sheet. It cannot change your Sheet.
+
+
+=====================================================================
+ PART 1 - THE BIG PICTURE
+=====================================================================
+
+What your website does
+----------------------
+1. Shows your products in a shop-style catalogue (categories, brands,
+   search, filters, product pages, photos, specifications).
+2. HIDES PRICES from everyone except customers you approve (and admins).
+   Visitors who are not approved can only ask by WhatsApp.
+3. Lets approved customers add products to a "Quotation" cart with
+   quantities and send the complete list to your WhatsApp in one tap.
+4. Has a Pump Selector page where a customer can choose a water pump by
+   phase, type, HP, head, pipe sizes and brand, then download or print a
+   comparison PDF.
+5. Lets any visitor compare up to 4 products side by side.
+6. Gives every product an "Enquire on WhatsApp" button that opens
+   WhatsApp to 91 76193 73606 with the product name already typed.
+7. Has light and dark mode (the moon button at the top).
+
+Who can do what
+---------------
+                              Visitor     New account     Approved     Admin
+                              (no login)  (not approved)  customer
+ See products, specs, photos      YES          YES            YES        YES
+ See prices                       NO           NO             YES        YES
+ Enquire on WhatsApp              YES          YES            YES        YES
+ Quotation cart + send quote      NO           NO             YES        YES
+ Pump Selector + PDF              YES          YES            YES        YES
+   (prices inside the PDF)        no           no             yes        yes
+ Admin page, Sync now             NO           NO             NO         YES
+ Approve customers                NO           NO             NO         YES
+
+IMPORTANT: Prices are protected on the server. They are not hidden by a
+trick on the page - they are never sent to people who may not see them.
+
+The three places where your information lives
+---------------------------------------------
+ 1. GOOGLE SHEET  -> product names, descriptions, specifications,
+                     applications, prices, stock status, photo links.
+                     YOU EDIT THIS.
+ 2. ADMIN PAGE    -> approving customers, pressing "Sync now".
+                     YOU USE THIS (website address + /admin).
+ 3. VERCEL        -> secret settings (environment variables), your
+                     domain name. YOU TOUCH THIS RARELY.
+
+How a change reaches the customer
+---------------------------------
+ You edit the Google Sheet
+        |
+        v
+ Sync happens  (automatic once every day, OR you press "Sync now")
+        |
+        v
+ Website pages refresh themselves (within about 1 minute)
+        |
+        v
+ Customer sees the new product / new price
+
+=====================================================================
+ PART 2 - ENTERING AND MANAGING YOUR INVENTORY (GOOGLE SHEET)
+=====================================================================
+
+2.1  What the Sheet must look like
+----------------------------------
+Your Sheet is named "Web_Item". It must contain these 10 TABS (the
+names along the bottom of the Sheet). Spell them EXACTLY like this,
+including capital letters, spaces and the "&":
+
+   1. Electrical
+   2. Plumbing
+   3. Hardware
+   4. Sanitary
+   5. Berger Paints
+   6. Water Tanks
+   7. Pipes & Fittings
+   8. Bathroom & Kitchen
+   9. Domestic Pumps
+  10. Tools & Adhesives
+
+* The TAB is the MAIN CATEGORY. A product typed in the "Plumbing" tab
+  appears under Plumbing on the website.
+* Extra tabs with other names are simply ignored. A missing tab is not
+  an error; products from that tab just will not show.
+* The tab names are not case-sensitive for matching, but keep them
+  exactly as above to be safe. Never rename a tab after you have started
+  (renaming makes the website think those products were deleted).
+
+HOW TO GET THE READY-MADE SHEET
+-------------------------------
+A ready template with all 10 tabs and all headings is included:
+   * the file  catalog-template.xlsx  (in the "public" folder of the
+     project), and it can also be downloaded from your website at
+        <your website address>/catalog-template.xlsx
+   Steps:
+   a) Download the file to your computer or phone.
+   b) Go to sheets.google.com and open your "Web_Item" sheet.
+   c) Click  File  >  Import  >  Upload  and choose the file.
+   d) For "Import location" choose  "Replace spreadsheet"  and click
+      "Import data".
+   e) Check the 10 tabs now exist along the bottom.
+   (The first tab, "README (ignored by website)", is only instructions;
+    the website skips it.)
+
+2.2  The columns (row 1 is the heading row - NEVER change the headings)
+----------------------------------------------------------------------
+Row 1 of every tab contains the column names. Each product is ONE row,
+starting from row 2. Do not leave the heading row empty. Do not put
+anything above it. Column ORDER does not matter, but the NAMES must be
+exactly as written below (small letters, underscores).
+
+ COLUMN              REQUIRED?   WHAT TO TYPE
+ ------------------- ----------- ------------------------------------
+ product_id          YES         A unique code for the product, for
+                                 example  ELE-0001, PLB-0012, PMP-0003.
+                                 No two products may share an ID, even
+                                 in different tabs. NEVER change a
+                                 product's ID later (see 2.4).
+ name                YES         Full product name, e.g.
+                                 "Havells Ceiling Fan 1200mm".
+ category            optional    SUB-category, e.g. "Fans", "Wires &
+                                 Cables", "CPVC Pipes". Used for the
+                                 sub-category filter on category pages.
+ brand               optional    e.g. Havells, Finolex, Astral, Crompton.
+                                 Leave empty and it becomes "Generic".
+ short_description   optional    One line shown on product cards
+                                 (kept to about 300 characters).
+ long_description    optional    Full paragraph(s) on the product page.
+                                 Press Alt+Enter inside a cell for a new
+                                 paragraph (on a phone: new line key).
+ specifications      optional    The specification table. See 2.3.
+ applications        optional    Where the product is used. See 2.3.
+ price               optional    A number (in rupees) or words. See 2.5.
+ stock_status        optional    In Stock / Made to Order / Out of Stock.
+                                 See 2.6.
+ image_ref           optional    Photo link(s) or photo file name.
+                                 See 2.7.
+ featured            optional    Type TRUE to show the product in the
+                                 "Featured" area of the home page.
+                                 (Accepted: TRUE, yes, 1, y.)
+
+ EXTRA COLUMNS - ONLY on the "Domestic Pumps" tab (for the Pump Selector)
+ ------------------- ----------- ------------------------------------
+ phase               for pumps   1  or  3   (single phase / three phase)
+ type                for pumps   Submersible  or  Monoblock
+ hp                  for pumps   A number: 0.5, 1, 1.5, 2 ...
+ head_meters         for pumps   A number: the head in METERS, e.g. 30
+                                 (the website shows feet automatically)
+ delivery_pipe_size  for pumps   e.g.  25 mm  or  1 inch
+ suction_pipe_size   for pumps   e.g.  25 mm  - only for MONOBLOCK pumps;
+                                 leave empty for submersible pumps.
+ These six values also appear in the product's specification table and
+ in the PDF automatically - you do NOT need to repeat them in the
+ "specifications" column.
+
+2.3  Typing specifications and applications
+--------------------------------------------
+SPECIFICATIONS - type each as  Label: Value
+  * Put each one on a NEW LINE in the same cell (Alt+Enter), OR
+    separate them with a semicolon  ;
+  * Examples that both work:
+
+      Conductor: Pure copper
+      Cross Section: 1.5 sq.mm
+      Length: 90 m
+
+      Conductor: Pure copper; Cross Section: 1.5 sq.mm; Length: 90 m
+
+  * You may also use  =  instead of a colon:  Length = 90 m
+  * Every line needs a label and a value, otherwise it may be ignored.
+
+APPLICATIONS - one per line, or separated by  ;  (a vertical bar |
+also works). Example:
+
+      Filling overhead tanks; Garden irrigation; Pressure boosting
+
+2.4  Adding, changing and deleting products
+-------------------------------------------
+ADD a product:
+   1. Open the correct TAB (e.g. Plumbing).
+   2. Go to the first empty row.
+   3. Type a NEW unique product_id and the name, then fill the rest.
+   4. Sync (see PART 2.8). The product appears on the website.
+
+CHANGE a product (price, description, photo, anything):
+   1. Find its row (use Ctrl+F to search the name or ID).
+   2. Edit the cell. Do NOT change the product_id.
+   3. Sync.
+
+DELETE a product:
+   1. Delete the whole ROW in the Sheet (right-click the row number >
+      Delete row). Clearing only some cells is not enough.
+   2. Sync. The product disappears from the website.
+   (If you add the same product_id back later, it returns with the
+    same web address.)
+
+MOVE a product to another tab (change its main category):
+   Cut the row, paste it into the other tab KEEPING the same product_id.
+   Remove it from the old tab, then Sync. (If the same ID exists in two
+   tabs, the first one found is used and a warning is shown.)
+
+RULES TO REMEMBER
+   * product_id is the product's identity. Same ID = same product.
+   * Changing the ID makes the website think the old product was deleted
+     and a new one was created.
+   * A row without a product_id or without a name is SKIPPED (the
+     website shows a warning after the Sync).
+   * Completely blank rows are ignored.
+   * Duplicate IDs: only one of them is used; you get a warning.
+   * Only columns A to Z are read; do not put data further right.
+   * Do NOT use merged cells, colour tricks or formulas that return
+     errors in the data rows. Plain text and numbers work best.
+
+2.5  Prices
+-----------
+Type the price in the "price" column:
+   * A plain number:        2499          -> shows as  Rs. 2,499.00
+   * With symbols/commas:   Rs. 2,499 , 2,499 , 2499 INR  -> also fine
+   * Words (no number):     On request    -> shows exactly those words
+   * Empty                  -> customer sees "Price on request"
+
+Where prices appear:
+   * ONLY to approved customers and admins (product pages, cards,
+     quotation cart, pump PDFs).
+   * NEVER to visitors or unapproved accounts.
+   * Prices are stored separately from product text, so they cannot be
+     found in the public pages or the page source.
+Prices are assumed to be PER UNIT, in Indian rupees. The quotation cart
+multiplies by the quantity. Taxes/delivery are not added by the website
+(the quote message says "taxes, delivery and stock confirmed by team").
+
+2.6  Stock status
+-----------------
+Type one of these in "stock_status":
+
+   You type                          Customer sees
+   -------------------------------   ------------------------------
+   In Stock  (or Available / Yes /   Available (green badge)
+              Ready)
+   Made to Order  (or To Order /     Made to Order
+              On Request)
+   Out of Stock  (or No / 0 /        Enquire for Availability
+              Unavailable / Sold)
+   (empty or anything else)          Enquire for Availability
+
+Note: the website does not hide out-of-stock items; it shows
+"Enquire for Availability" so the customer messages you on WhatsApp.
+There is no automatic stock counting - you update this column.
+
+2.7  Photos (image_ref)
+-----------------------
+You can use ANY of these in the image_ref cell:
+
+ A) A normal web link ending in .jpg / .png / .webp, e.g.
+       https://example.com/photos/fan.jpg
+    (Best when the photo is on a website you control.)
+
+ B) A GOOGLE DRIVE link:
+       1. Upload the photo to Google Drive.
+       2. Right-click the photo > Share > "General access" > change to
+          "Anyone with the link" (Viewer).
+       3. Click "Copy link" and paste it in the cell.
+       The website converts it automatically. If the photo is NOT shared
+       with "Anyone with the link", it will show as blank.
+
+ C) A FILE NAME like  havells-fan.jpg
+       The website then looks for that file in its  public/products/
+       folder. This only works if the file was added to the website's
+       files (needs a developer / re-upload). Use A or B instead.
+
+ SEVERAL PHOTOS: put each link on a NEW LINE in the cell (Alt+Enter) or
+ separate links with commas. The FIRST photo is the main picture; the
+ rest become the gallery on the product page.
+
+ TIPS: square photos about 800x800 pixels, under 300 KB, plain
+ background look best. If there is NO photo, the website shows a blank
+ grey picture, so try to add at least one for every product.
+
+2.8  Syncing (getting the Sheet changes onto the website)
+---------------------------------------------------------
+AUTOMATIC: once every day (around 6:00 in the morning, India time) the
+website syncs itself. You do nothing.
+
+MANUAL ("Sync now") - for instant updates:
+   1. Open  <your website address>/admin  and sign in with an ADMIN email.
+   2. In the "Product catalogue" box press the blue  "Sync now"  button.
+   3. Wait a few seconds. A green message appears, for example
+        "Synced 240 products - 5 new, 12 updated, 2 removed".
+   4. The product list on the website refreshes within about 1 minute.
+
+What the Admin "Product catalogue" box tells you:
+   * Live source: whether the shop is showing your Google Sheet
+     ("Google Sheet") or the built-in sample products.
+   * Sheet: connected / not connected.
+   * Daily cron: on / needs CRON_SECRET (see PART 4).
+   * Last successful sync, Products on site, With a price, and the
+     changes made last time.
+   * Small tags for each tab, e.g.  "Electrical: 54"  = 54 products read.
+   * "N warnings from the last sync" - click it to read, for example:
+        "Plumbing row 17: missing product_id or name - skipped"
+     Fix those rows in the Sheet and sync again.
+   * A yellow message if the last sync failed, with the reason.
+
+SAFETY BUILT IN
+   * If Google cannot be reached, or the Sheet has no products, the
+     website KEEPS its last good copy. It never wipes your shop because
+     of a mistake or a temporary problem.
+   * Products you delete from the Sheet are only HIDDEN in the database
+     (not destroyed), so a re-added product comes back.
+
+2.9  Before you sync - quick checklist
+--------------------------------------
+   [ ] Every product has a unique product_id and a name
+   [ ] Tab names are spelled exactly right
+   [ ] Prices are numbers (or words like "On request")
+   [ ] stock_status uses In Stock / Made to Order / Out of Stock
+   [ ] Photos are web links or Drive links shared with "Anyone with the link"
+   [ ] Pump rows have phase (1 or 3), type, hp, head_meters, sizes
+   [ ] The Sheet is shared with the service-account email (once only)
+
+2.10  The Pump Selector (how pumps are listed)
+----------------------------------------------
+* Any product that has pump columns filled is shown in the Pump
+  Selector (normally everything in the "Domestic Pumps" tab).
+* Customers choose Phase, Type, HP, Head (in meters or feet - they type
+  the MINIMUM head they need), Delivery size, Brand. Each has an "ANY"
+  option. The Suction size box appears only after "Monoblock" is picked.
+* They tick pumps, then press "Download PDF" or "Print". The PDF has a
+  one-line comparison table plus a full specification page per pump.
+  Approved customers also get the price in the PDF.
+* For good results use consistent typing: phase as 1 or 3, type as
+  Submersible / Monoblock, sizes like "25 mm" (not "25MM", "1in" etc.
+  mix). Different spellings create separate choices in the drop-down.
+
+2.11  Enquiry log (optional second Sheet)
+-----------------------------------------
+When a visitor fills the "Request a Quote" / contact form, the website
+can also add a row to an enquiries sheet, if the settings
+GOOGLE_SHEETS_ID and GOOGLE_SHEETS_RANGE are set. Create a tab called
+"Enquiries" with this heading row:
+        Date | Name | Phone | Email | Product | Quantity | Message | Source
+and share that Sheet with the service-account email as EDITOR (this
+one needs permission to add rows). The WhatsApp message is still opened
+for the customer either way.
+
+
+=====================================================================
+ PART 3 - USERS: CUSTOMERS, APPROVAL AND ADMINS
+=====================================================================
+
+3.1  The three account types
+----------------------------
+ CUSTOMER (awaiting approval)  - anyone who creates an account. Sees no
+                                 prices. Sees "Price shown after approval".
+ APPROVED (sees prices)        - a customer you have accepted. Sees
+                                 prices, quotation cart.
+ ADMIN                         - you and your team. Sees prices and the
+                                 Admin page.
+
+3.2  How a customer gets an account
+-----------------------------------
+ 1. Customer opens your website and taps  "Sign in"  (top right), then
+    "Sign up".
+ 2. They sign up with their email + password, or with Google.
+ 3. They confirm their email with the 6-digit code they receive.
+ 4. They now have a CUSTOMER account. Prices are still hidden.
+ 5. They tell you (by WhatsApp or phone) that they have signed up, using
+    the same email.
+ 6. You approve them (3.3). They refresh the page and prices appear.
+
+3.3  Approving a customer (Admin page)
+--------------------------------------
+ 1. Go to  <your website address>/admin  and sign in as admin.
+ 2. Scroll to  "Customers & access". A number badge shows how many
+    people are waiting for approval.
+ 3. Find the person by their email/name in the table.
+ 4. In their row, open the "Access" drop-down and choose
+        "Approved (sees prices)".
+ 5. A message "Role updated" appears. Done - no Sync is needed.
+ To REMOVE price access later: choose "Customer (awaiting approval)".
+ To make someone an admin: choose "Admin" (be careful: admins can
+ approve people and sync the shop).
+
+ Safety rules built in:
+   * You cannot remove the LAST admin ("Keep at least one admin").
+   * The three emails listed in ADMIN_EMAIL are always admins and their
+     role cannot be changed from the screen.
+   * Only admins can change anyone's access.
+
+3.4  The admin emails
+---------------------
+Currently:
+   ganeshelectricals9@gmail.com
+   ganeshelectricals576213@gmail.com
+   thilakaraja9@gmail.com
+They become admins automatically the first time they sign in with that
+EXACT email AND the email is verified. So each of you must first
+"Sign up" once on the website with that email. To add another admin
+email permanently, add it to ADMIN_EMAIL (Part 4) and redeploy; or sign
+them up as a normal customer and then choose "Admin" in the Access
+drop-down.
+
+3.5  What an approved customer can do
+-------------------------------------
+ * See prices on cards, product pages, compare page, pump selector.
+ * Press "Add to quotation" on any product (a clipboard icon with a
+   number appears at the top right).
+ * Open "My Quotation" (the clipboard icon): change quantities with
+   + / - or by typing, remove items, see line totals and an
+   estimated total.
+ * Press "Send quotation on WhatsApp": WhatsApp opens to
+   91 76193 73606 with a message like:
+
+       Hello Sri Ganesh Electricals, please send me a quotation for:
+       Customer: name@example.com
+       1. Crompton Water Pump 1HP (Crompton) [SKU CRM-PUMP-1HP]
+           Qty: 3 x Rs. 7,450.00 = Rs. 22,350.00
+       Estimated total: Rs. 22,350.00
+       Please confirm availability, taxes and delivery.
+
+   The customer must press Send in WhatsApp. You then confirm the final
+   quote with them. The estimate does not include tax or delivery.
+ * The quotation cart is remembered on that phone/browser only. If the
+   customer uses another phone, the cart starts empty.
+ * Items without a fixed price (words like "On request") are listed
+   but not added to the total.
+
+3.6  What happens when a customer is NOT approved
+-------------------------------------------------
+ * Visitors (not signed in): see "Sign in to see price".
+ * Signed in but not approved: see "Price shown after approval".
+ * Neither can reach the quotation cart. They can still press
+   "Enquire on WhatsApp" for any product.
+
+3.7  Signing out / forgot password
+----------------------------------
+ * Customers click their round profile picture (top right) > Sign out.
+ * "Forgot password?" is on the sign-in box; an email code is sent.
+ * Passwords are handled entirely by the sign-in service (Clerk). You
+   never see or store anyone's password.
+
+
+=====================================================================
+ PART 4 - ENVIRONMENT VARIABLES (THE WEBSITE'S SECRET SETTINGS)
+=====================================================================
+
+4.1  What are they, in one minute
+---------------------------------
+Think of the website as a shop and environment variables as the keys
+and the settings on a locked notice board behind the counter.
+Customers never see them. If a key is missing or wrong, the matching
+feature stops working (but the rest of the shop keeps running).
+
+WHERE you set them:
+   Vercel (vercel.com) > your project > Settings > Environment Variables.
+   After adding or changing ANY variable: Deployments > the latest one >
+   "..." > Redeploy. Changes only take effect after a redeploy.
+
+HOW to add one:
+   1. Name  = type the name exactly (copy from the table below).
+   2. Value = paste the value, with NO extra spaces at the start or end.
+   3. Environments = tick Production (and Preview if asked).
+   4. Click Save, then Redeploy.
+
+GOLDEN RULES
+   * NEVER send a secret value (private key, secret key, database link)
+     in a chat, email or WhatsApp. Only type it into Vercel (or the
+     secure box your assistant gives you).
+   * NEVER put secrets in the Google Sheet or on a public page.
+   * Do not share screenshots that show these values.
+   * If a secret leaks, create a new one at the source and replace it.
+
+4.2  The full list
+------------------
+(R = required for the website to work properly, O = optional)
+
+SITE ADDRESS
+ NEXT_PUBLIC_BASE_URL        R  Your website address, no slash at the
+                                end. Example: https://sriganeshelectricals.in
+                                Used in links, Google (sitemap), share cards.
+ NEXT_PUBLIC_SITE_URL        O  Same as above; used inside WhatsApp
+                                messages for product links.
+
+SHOP DETAILS (shown on the website)
+ NEXT_PUBLIC_BUSINESS_NAME   O  Shop name. Default: Sri Ganesh Electricals
+ NEXT_PUBLIC_BUSINESS_PHONE  O  Phone shown on the site. Default: +91 76193 73606
+ NEXT_PUBLIC_WHATSAPP_NUMBER O  WhatsApp number for ALL WhatsApp buttons,
+                                digits only with country code, NO + or
+                                spaces. Default: 917619373606
+ NEXT_PUBLIC_BUSINESS_EMAIL  O  Contact email. Default:
+                                ganeshelectricals576213@gmail.com
+ NEXT_PUBLIC_MAPS_URL        O  Google Maps link for "Get directions".
+ (The postal address and opening hours are written in the website's
+  configuration file lib/config.js - ask your developer/assistant to
+  change those; they are not environment variables.)
+
+DATABASE (MongoDB Atlas)
+ MONGO_URL                   R  The long link starting with mongodb+srv://
+                                (from Atlas > Connect > Drivers). Replace
+                                <password> in it with your database user's
+                                password. Keeps synced products, private
+                                prices and the customer list.
+ DB_NAME                     R  A name for the data, e.g. sri_ganesh_catalog.
+
+GOOGLE SHEET (product list)
+ GOOGLE_SERVICE_ACCOUNT_EMAIL R The robot's email, from the downloaded JSON
+                                file field  "client_email". Looks like
+                                catalog-reader@your-project.iam.gserviceaccount.com
+ GOOGLE_PRIVATE_KEY          R  The robot's secret key, from the JSON file
+                                field "private_key": the LONG text from
+                                -----BEGIN PRIVATE KEY----- to
+                                -----END PRIVATE KEY-----.
+                                DO NOT use "private_key_id" (a short code)
+                                - that is the most common mistake.
+                                Paste the whole thing exactly.
+ GOOGLE_CATALOG_SHEET_ID     R  The part of the Sheet web address between
+                                /d/ and /edit :
+                                docs.google.com/spreadsheets/d/ THIS-PART /edit
+ GOOGLE_CATALOG_TABS         O  Only if you want different tab names/order:
+                                a list like ["Electrical","Plumbing"]. Leave
+                                it out normally.
+ GOOGLE_SHEETS_ID            O  Second sheet that collects enquiries (2.11).
+ GOOGLE_SHEETS_RANGE         O  Default  Enquiries!A:H
+
+DAILY AUTO-SYNC
+ CRON_SECRET                 R  A password you invent (16 or more letters and
+                                numbers, e.g. from a password generator).
+                                It protects the daily sync from strangers.
+                                Without it the daily sync does not run
+                                (the "Sync now" button still works).
+                                Must be set BEFORE the deployment, or press
+                                Redeploy after adding it.
+
+SIGN-IN (Clerk)
+ CLERK_PUBLISHABLE_KEY       R  From clerk.com > your app > API Keys (starts
+                                with pk_).
+ CLERK_SECRET_KEY            R  From the same page (starts with sk_). Secret!
+ CLERK_DISABLE_PROXY         R* Set to 1 on Vercel when you use your own
+                                Clerk keys.  (*needed on Vercel)
+ ADMIN_EMAIL                 R  The admin emails, separated by commas, no
+                                spaces, e.g.
+                                a@gmail.com,b@gmail.com,c@gmail.com
+
+OPTIONAL CONTENT SYSTEM (Sanity) - safe to ignore
+ NEXT_PUBLIC_SANITY_PROJECT_ID, NEXT_PUBLIC_SANITY_DATASET,
+ SANITY_WRITE_TOKEN          O  An older optional content tool. The Google
+                                Sheet is now your source of truth; leave
+                                these empty unless you use Sanity.
+
+4.3  The Google Sheet connection - once-only setup
+--------------------------------------------------
+ 1. Go to console.cloud.google.com, create a project (any name).
+ 2. APIs & Services > Library > search "Google Sheets API" > Enable.
+ 3. IAM & Admin > Service Accounts > Create service account (name:
+    catalog-reader) > Done.
+ 4. Open it > Keys > Add key > Create new key > JSON. A file downloads.
+ 5. Open that file in Notepad. Copy:
+       client_email -> GOOGLE_SERVICE_ACCOUNT_EMAIL
+       private_key  -> GOOGLE_PRIVATE_KEY
+ 6. Open your Google Sheet > Share > paste the client_email > role
+    "Viewer" > Send. (Remove the tick for "Notify" if asked.)
+ 7. Copy the Sheet ID from the web address -> GOOGLE_CATALOG_SHEET_ID.
+ 8. Keep the JSON file somewhere private (not in WhatsApp groups, not on
+    public drives). If you lose it you can simply create a new key.
+
+4.4  What the Admin page messages mean
+--------------------------------------
+ "Service-account key is invalid"       GOOGLE_PRIVATE_KEY is wrong: paste
+                                        the full private_key, not the key ID.
+ "Google Sheet is not connected yet"    One of the three Google variables is
+                                        missing.
+ "None of the 10 catalogue tabs were    The Sheet has no tabs with the
+  found (the Sheet has: ...)"           required names. Import the template.
+ "The Sheet has no product rows"        Tabs exist but have no product rows.
+ "Permission / not found (403, 404)"    Share the Sheet with the robot's
+                                        email; check GOOGLE_CATALOG_SHEET_ID.
+ "Daily cron: needs CRON_SECRET"        Add CRON_SECRET and redeploy.
+ "Not signed in / Not allowed"          You are not logged in as an admin.
+
+
+=====================================================================
+ PART 5 - YOUR ROUTINE
+=====================================================================
+
+EVERY DAY (2 minutes)
+ * Check WhatsApp for customer enquiries and quotations.
+ * Open /admin: if a number badge shows next to "Customers & access",
+   approve the new genuine customers (after you have confirmed who they
+   are).
+
+WHEN YOU ADD OR CHANGE PRODUCTS / PRICES
+ * Edit the Google Sheet > open /admin > "Sync now".
+ * Look at the website to check the change.
+ * Read any warnings listed under the sync summary and fix those rows.
+
+WEEKLY
+ * Review prices and stock_status in the Sheet.
+ * Open /admin, look at "Last successful sync" - it should be within the
+   last day. If it is old, see Part 6.
+
+MONTHLY
+ * Remove customers who should no longer see prices (set them back to
+   "Customer").
+ * Make a COPY of your Google Sheet as a backup:
+   File > Make a copy.
+
+WHEN A NEW CUSTOMER WANTS PRICES
+ 1. They sign up on the website with their email.
+ 2. They WhatsApp you saying they signed up (with that email).
+ 3. You approve them in /admin > Customers & access > Access.
+ 4. They refresh the page - prices appear.
+
+WHEN YOU HIRE STAFF WHO MAY CHANGE THE SHEET
+ * Share the Google Sheet with their Google account as "Editor".
+ * Keep the robot (service account) as "Viewer".
+ * Staff do NOT need website admin access to edit products - only
+   whoever presses "Sync now" must be an admin.
+
+
+=====================================================================
+ PART 6 - SOMETHING LOOKS WRONG: WHAT TO DO
+=====================================================================
+
+PROBLEM: My new product does not show on the website.
+   Check 1: Did you press "Sync now" (or wait for the daily sync)?
+   Check 2: Does the row have a product_id AND a name?
+   Check 3: Is it in one of the 10 correctly named tabs?
+   Check 4: Look at the warnings in /admin after syncing.
+   Check 5: Wait one minute and refresh the page.
+
+PROBLEM: The website shows sample products (like Havells fan, Crompton
+         pump) instead of mine.
+   Your Sheet has not been synced successfully yet. Press "Sync now" and
+   read the yellow message.
+
+PROBLEM: The price is not showing for an approved customer.
+   * Is the price column filled for that product?
+   * Is the customer's access "Approved (sees prices)"? Check /admin.
+   * Is the customer signed in with the same email you approved?
+   * Ask them to refresh the page or sign out and in again.
+   * If the price cell has words, they will see those words.
+
+PROBLEM: A photo is blank.
+   * Drive photo not shared: set "Anyone with the link".
+   * The link is wrong or not an image.
+   * File name used but the file is not in the website's files.
+
+PROBLEM: A customer says "Sign in" does not work.
+   * Ask them to use "Forgot password?".
+   * Check the Clerk variables in Vercel (CLERK_PUBLISHABLE_KEY and
+     CLERK_SECRET_KEY) and CLERK_DISABLE_PROXY = 1; redeploy.
+
+PROBLEM: I deleted a product but it is still there.
+   You must delete the entire ROW and then Sync. After syncing wait one
+   minute and refresh.
+
+PROBLEM: "Sync now" is greyed out.
+   The Google variables are not set (see Part 4).
+
+PROBLEM: The daily sync did not run.
+   * CRON_SECRET missing, or added after the last deployment - redeploy.
+   * Vercel > Project > Settings > Cron Jobs should list one job:
+       /api/cron/sync-catalog
+   * On the free Vercel plan the daily job may run at any moment within
+     the scheduled hour. That is normal.
+   * You can always press "Sync now" yourself.
+
+PROBLEM: I changed an environment variable but nothing changed.
+   Redeploy (Vercel > Deployments > latest > ... > Redeploy).
+
+PROBLEM: A customer's WhatsApp opens but nothing is sent.
+   The customer must press the green Send arrow in WhatsApp. The
+   website can only open WhatsApp with the text ready.
+
+PROBLEM: I cannot open /admin.
+   You must be signed in with one of the admin emails and have signed up
+   with that email first. A normal customer is redirected away.
+
+DO NOT:
+   * Rename or reorder the tab names carelessly.
+   * Reuse a product_id for a different product.
+   * Paste secret keys into the Sheet, chat or emails.
+   * Delete the heading row.
+   * Give admin access to people you do not fully trust.
+
+
+=====================================================================
+ PART 7 - QUICK-REFERENCE CARD (print this page)
+=====================================================================
+
+ ADD PRODUCT      Sheet > right tab > new row > unique product_id + name > Sync
+ CHANGE PRICE     Sheet > edit "price" cell > Sync
+ DELETE PRODUCT   Sheet > delete the whole row > Sync
+ SYNC             website/admin > "Sync now"
+ APPROVE CUSTOMER website/admin > Customers & access > Access > Approved
+ STOP PRICES      website/admin > Access > Customer (awaiting approval)
+ NEW ADMIN        add email to ADMIN_EMAIL (Vercel) and redeploy, or set
+                  Access to Admin
+ CHANGE SETTINGS  Vercel > Settings > Environment Variables > Redeploy
+ PUMPS            "Domestic Pumps" tab with phase / type / hp / head_meters /
+                  delivery_pipe_size / suction_pipe_size
+ STOCK WORDS      In Stock / Made to Order / Out of Stock
+ PRICE WORDS      number, or "On request"
+ PHOTOS           web link or Google Drive link ("Anyone with the link")
+
+ Important addresses
+   Website            <your website address>
+   Admin page         <your website address>/admin
+   Pump Selector      <your website address>/pump-selector
+   Quotation cart     <your website address>/cart  (approved customers)
+   Sheet template     <your website address>/catalog-template.xlsx
+   Sitemap (Google)   <your website address>/sitemap.xml
+   WhatsApp number    +91 76193 73606  (wa.me/917619373606)
+
+ Other files that came with your website (for developers / re-deploy)
+   SETUP.md          step-by-step: putting the site on Vercel
+   SHEET-GUIDE.md    short technical version of Part 2
+   .env.example      the list of environment variables with examples
+   vercel.json       the single daily sync schedule
+   catalog-template.xlsx   empty product Sheet with all tabs/headings
+
+ Reminder: this guide contains NO secret values. Never write your real
+ keys into this file.
+=====================================================================
