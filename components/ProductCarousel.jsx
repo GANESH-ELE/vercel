@@ -27,10 +27,10 @@ export default function ProductCarousel({ title, products = [], viewAllHref, sub
             {viewAllHref && (
               <Link href={viewAllHref} className="hidden text-sm font-semibold text-primary hover:underline sm:inline">View all</Link>
             )}
-            <button aria-label="Scroll left" onClick={() => scroll(-1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-white hover:bg-secondary">
+            <button aria-label="Scroll left" onClick={() => scroll(-1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background hover:bg-secondary">
               <ChevronLeft className="h-4 w-4" />
             </button>
-            <button aria-label="Scroll right" onClick={() => scroll(1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-white hover:bg-secondary">
+            <button aria-label="Scroll right" onClick={() => scroll(1)} className="flex h-9 w-9 items-center justify-center rounded-full border border-border bg-background hover:bg-secondary">
               <ChevronRight className="h-4 w-4" />
             </button>
           </div>

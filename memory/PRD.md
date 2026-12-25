@@ -53,3 +53,11 @@ next-sanity@9.8.40 sanity@3.68.3 styled-components@6.1.13 @sanity/client@6.27.2 
 - Fixed: sanity -> 3.71.2; pinned @portabletext/editor 1.26.3 via BOTH `resolutions` (yarn) and `overrides` (npm) because newer 1.x removed exports sanity 3.71 imports.
 - Added .yarnrc (--ignore-engines; sandbox Node 20 vs sub-dep wanting Node 22; Vercel Node 22 fine) and committed-ready package-lock.json + yarn.lock.
 - Verified: `npm install --package-lock-only` resolves; `yarn build` passes; site + /studio OK.
+
+## Phase: Rebrand palette + dark mode (2025-07)
+- Palette: white base, #F3F4F6 grey sections/cards, blue accent #2563EB / #1D4ED8 (`primary`, `primary-dark` tokens in globals.css + tailwind).
+- Dark mode: next-themes (class), default LIGHT, toggle in header (components/ThemeToggle.jsx), persisted in localStorage key `sge-theme`.
+- Header: top strip with full address + WhatsApp +91 76193 73606 (wa.me/917619373606); header search hidden on home (hero has large search).
+- Home: hero with large centred search + category quick-links + WhatsApp enquiry button; category grid; Featured products GRID only (New/Popular/Bathroom rows removed from home); brands; why-us; contact CTA.
+- WhatsApp buttons kept green. Footer/Contact/About show full address + WhatsApp.
+- `npm run build` passes (exit 0). Zip refreshed: /app/sri-ganesh-electricals-website.zip

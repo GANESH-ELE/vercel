@@ -131,7 +131,7 @@ export default async function ProductDetailPage({ params }) {
             <table className="w-full text-sm">
               <tbody>
                 {product.specifications.map((s, i) => (
-                  <tr key={i} className={i % 2 ? 'bg-secondary/30' : 'bg-white'}>
+                  <tr key={i} className={i % 2 ? 'bg-secondary/30' : 'bg-background'}>
                     <th scope="row" className="w-1/2 px-4 py-3 text-left font-medium text-foreground sm:w-1/3">{s.label}</th>
                     <td className="px-4 py-3 text-muted-foreground">{s.value}</td>
                   </tr>

@@ -39,7 +39,7 @@ const localBusinessJsonLd = {
   email: config.email,
   address: {
     '@type': 'PostalAddress',
-    streetAddress: `${config.address.line1}, ${config.address.line2}`,
+    streetAddress: config.address.line1,
     addressLocality: 'Brahmavara',
     addressRegion: 'Karnataka',
     postalCode: '576213',
@@ -50,7 +50,7 @@ const localBusinessJsonLd = {
 
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="en" suppressHydrationWarning>
       <head>
         <script dangerouslySetInnerHTML={{__html:'window.addEventListener("error",function(e){if(e.error instanceof DOMException&&e.error.name==="DataCloneError"&&e.message&&e.message.includes("PerformanceServerTiming")){e.stopImmediatePropagation();e.preventDefault()}},true);'}} />
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }} />

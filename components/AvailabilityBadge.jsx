@@ -6,7 +6,7 @@ export default function AvailabilityBadge({ availability, className }) {
   const map = {
     [AVAILABILITY.AVAILABLE]: {
       icon: CheckCircle2,
-      classes: 'bg-emerald-50 text-emerald-700 border-emerald-200',
+      classes: 'bg-emerald-50 text-emerald-700 border-emerald-200 dark:bg-emerald-950/40 dark:text-emerald-300 dark:border-emerald-900',
     },
     [AVAILABILITY.MADE_TO_ORDER]: {
       icon: Clock,
@@ -14,7 +14,7 @@ export default function AvailabilityBadge({ availability, className }) {
     },
     [AVAILABILITY.ENQUIRE]: {
       icon: HelpCircle,
-      classes: 'bg-slate-100 text-slate-600 border-slate-200',
+      classes: 'bg-slate-100 text-slate-600 border-slate-200 dark:bg-slate-800 dark:text-slate-300 dark:border-slate-700',
     },
   };
   const cfg = map[availability] || map[AVAILABILITY.ENQUIRE];

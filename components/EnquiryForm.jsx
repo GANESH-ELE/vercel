@@ -66,12 +66,12 @@ export default function EnquiryForm({ variant = 'contact', product }) {
     }
   };
 
-  const inputCls = 'h-11 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40';
+  const inputCls = 'h-11 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40';
   const errCls = 'mt-1 text-xs font-medium text-destructive';
 
   if (submitted) {
     return (
-      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 text-center">
+      <div className="rounded-xl border border-emerald-200 bg-emerald-50 p-6 dark:border-emerald-900 dark:bg-emerald-950/40 text-center">
         <CheckCircle2 className="mx-auto h-10 w-10 text-emerald-600" />
         <h3 className="mt-3 text-lg font-bold text-foreground">Thank you, {values.name.split(' ')[0]}!</h3>
         <p className="mt-1 text-sm text-muted-foreground">
@@ -130,7 +130,7 @@ export default function EnquiryForm({ variant = 'contact', product }) {
 
       <div>
         <label className="mb-1 block text-sm font-medium">Message *</label>
-        <textarea className="min-h-[110px] w-full rounded-lg border border-border bg-white p-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40" value={values.message} onChange={(e) => set('message', e.target.value)} placeholder="Tell us what you are looking for" />
+        <textarea className="min-h-[110px] w-full rounded-lg border border-border bg-background p-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40" value={values.message} onChange={(e) => set('message', e.target.value)} placeholder="Tell us what you are looking for" />
         {errors.message && <p className={errCls}>{errors.message}</p>}
       </div>
 

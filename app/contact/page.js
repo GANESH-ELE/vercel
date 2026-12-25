@@ -24,7 +24,8 @@ export default function ContactPage() {
           <div className="rounded-xl border border-border bg-card p-5">
             <h2 className="text-lg font-bold">Showroom Details</h2>
             <ul className="mt-4 space-y-4 text-sm">
-              <li className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><span>{config.address.line1}, {config.address.line2}, {config.address.state}, {config.address.country}</span></li>
+              <li className="flex items-start gap-3"><MapPin className="mt-0.5 h-5 w-5 shrink-0 text-primary" /><span>{config.address.full}, {config.address.country}</span></li>
+              <li className="flex items-center gap-3"><MessageCircle className="h-5 w-5 shrink-0 text-primary" /><a href={generalEnquiryUrl()} target="_blank" rel="noopener noreferrer" className="hover:text-primary">WhatsApp {config.whatsappDisplay}</a></li>
               <li className="flex items-center gap-3"><Phone className="h-5 w-5 shrink-0 text-primary" /><a href={phoneHref} className="hover:text-primary">{config.phone}</a></li>
               <li className="flex items-center gap-3"><Mail className="h-5 w-5 shrink-0 text-primary" /><a href={`mailto:${config.email}`} className="hover:text-primary">{config.email}</a></li>
               {config.openingHours.map((h, i) => (

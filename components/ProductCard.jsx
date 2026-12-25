@@ -46,7 +46,7 @@ export default function ProductCard({ product }) {
         <div className="mt-4 flex flex-col gap-2">
           <Link
             href={`/products/${product.slug}`}
-            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-white px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
+            className="inline-flex h-10 items-center justify-center gap-2 rounded-lg border border-border bg-background px-4 text-sm font-semibold text-foreground transition-colors hover:bg-secondary"
           >
             <Eye className="h-4 w-4" /> View Product
           </Link>

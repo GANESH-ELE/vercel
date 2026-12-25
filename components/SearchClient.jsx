@@ -27,13 +27,13 @@ export default function SearchClient({ products = [], categories = [], brands = 
           <p className="text-sm font-semibold text-foreground">Popular searches</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {suggestions.map((s) => (
-              <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} className="rounded-full border border-border bg-white px-4 py-1.5 text-sm hover:bg-secondary">{s}</Link>
+              <Link key={s} href={`/search?q=${encodeURIComponent(s)}`} className="rounded-full border border-border bg-background px-4 py-1.5 text-sm hover:bg-secondary">{s}</Link>
             ))}
           </div>
           <p className="mt-8 text-sm font-semibold text-foreground">Browse categories</p>
           <div className="mt-3 flex flex-wrap gap-2">
             {categories.map((c) => (
-              <Link key={c.id} href={`/categories/${c.slug}`} className="rounded-full border border-border bg-white px-4 py-1.5 text-sm hover:bg-secondary">{c.name}</Link>
+              <Link key={c.id} href={`/categories/${c.slug}`} className="rounded-full border border-border bg-background px-4 py-1.5 text-sm hover:bg-secondary">{c.name}</Link>
             ))}
           </div>
         </div>

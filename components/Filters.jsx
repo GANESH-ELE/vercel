@@ -7,7 +7,7 @@ import { Search, X } from 'lucide-react';
 export default function Filters({ value, onChange, categories = [], brands = [], showCategory = true, showBrand = true, showSearch = true }) {
   const set = (patch) => onChange({ ...value, ...patch });
   const selectCls =
-    'h-10 w-full rounded-lg border border-border bg-white px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40';
+    'h-10 w-full rounded-lg border border-border bg-background px-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40';
 
   return (
     <div className="space-y-5">
@@ -20,7 +20,7 @@ export default function Filters({ value, onChange, categories = [], brands = [],
               value={value.q || ''}
               onChange={(e) => set({ q: e.target.value })}
               placeholder="Search in results"
-              className="h-10 w-full rounded-lg border border-border bg-white pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
+              className="h-10 w-full rounded-lg border border-border bg-background pl-9 pr-3 text-sm outline-none focus:border-primary focus:ring-2 focus:ring-ring/40"
             />
           </div>
         </div>

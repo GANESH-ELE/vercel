@@ -21,7 +21,7 @@ export default function WhatsAppButton({
     'inline-flex items-center justify-center gap-2 rounded-lg font-semibold transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 disabled:opacity-50';
   const styles =
     variant === 'outline'
-      ? 'border-2 bg-white hover:bg-emerald-50'
+      ? 'border-2 bg-background hover:bg-emerald-50 dark:hover:bg-emerald-950/40'
       : 'text-white hover:brightness-95';
   return (
     <a
