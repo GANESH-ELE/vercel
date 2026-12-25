@@ -1,11 +1,12 @@
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
-import { Phone, FileText, Tag, Barcode, CheckCircle2 } from 'lucide-react';
+import { Phone, FileText, Tag, Barcode, CheckCircle2, Wrench, ArrowRight } from 'lucide-react';
 import Breadcrumbs from '@/components/Breadcrumbs';
 import ProductGallery from '@/components/ProductGallery';
 import WhatsAppButton from '@/components/WhatsAppButton';
 import AvailabilityBadge from '@/components/AvailabilityBadge';
 import ProductCarousel from '@/components/ProductCarousel';
+import CompareCheckbox from '@/components/CompareCheckbox';
 import config from '@/lib/config';
 import { productEnquiryUrl } from '@/lib/whatsapp';
 import {
@@ -47,8 +48,9 @@ export default async function ProductDetailPage({ params }) {
   if (!product) notFound();
 
   const phoneHref = `tel:${config.phone.replace(/\s/g, '')}`;
-  const [{ brandName, categoryName }, inCategory, allProducts, alternatives, sameBrand] = await Promise.all([
+  const [{ brandName, categoryName }, brand, inCategory, allProducts, alternatives, sameBrand] = await Promise.all([
     names(product),
+    getBrandBySlug(product.brand),
     getProductsByCategory(product.category),
     getAllProducts(),
     getAlternativeProducts(product, 8),
@@ -56,15 +58,35 @@ export default async function ProductDetailPage({ params }) {
   ]);
   const similar = inCategory.filter((p) => p.id !== product.id).slice(0, 8);
   const together = (product.relatedProductIds || []).map((id) => allProducts.find((p) => p.id === id)).filter(Boolean);
+  const brandCount = allProducts.filter((p) => p.brand === product.brand).length;
   const getBrandName = () => brandName;
   const getCategoryName = () => categoryName;
+  const waProduct = { ...product, brandName, categoryName };
+  const specs = product.specifications || [];
+  const applications = product.applications || [];
 
   const keyFeatures = [
     `Genuine ${brandName} product`,
-    `Category: ${categoryName}`,
     product.shortDescription,
+    ...specs.slice(0, 3).map((s) => `${s.label}: ${s.value}`),
     'Contact us for the best price and availability',
-  ];
+  ].filter(Boolean);
+
+  const additional = [
+    { label: 'Brand', value: brandName, href: `/brands/${product.brand}` },
+    { label: 'Category', value: categoryName, href: `/categories/${product.category}` },
+    { label: 'SKU', value: product.sku },
+    { label: 'Product Code', value: product.productCode },
+    { label: 'Availability', value: product.availability },
+    { label: 'Price', value: 'On request \u2014 enquire on WhatsApp' },
+  ].filter((r) => r.value);
+
+  const sectionNav = [
+    { id: 'about', label: 'About this item' },
+    { id: 'specifications', label: 'Specifications' },
+    applications.length ? { id: 'applications', label: 'Applications' } : null,
+    { id: 'brand', label: 'Brand' },
+  ].filter(Boolean);
 
   return (
     <>
@@ -79,71 +101,160 @@ export default async function ProductDetailPage({ params }) {
           <ProductGallery images={product.gallery} alt={product.name} />
 
           <div>
-            <Link href={`/brands/${product.brand}`} className="text-sm font-semibold uppercase tracking-wide text-primary hover:underline">
+            <Link href={`/brands/${product.brand}`} className="text-sm font-semibold uppercase tracking-wide text-primary hover:underline" data-testid="product-brand-link">
               {getBrandName(product.brand)}
             </Link>
-            <h1 className="mt-1 text-2xl font-extrabold text-foreground sm:text-3xl">{product.name}</h1>
+            <h1 className="mt-1 text-2xl font-extrabold text-foreground sm:text-3xl" data-testid="product-title">{product.name}</h1>
 
             <div className="mt-3 flex flex-wrap items-center gap-3">
               <AvailabilityBadge availability={product.availability} />
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Barcode className="h-3.5 w-3.5" /> Code: {product.productCode}</span>
-              <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Tag className="h-3.5 w-3.5" /> SKU: {product.sku}</span>
+              <Link href={`/categories/${product.category}`} className="rounded-full bg-secondary px-2.5 py-0.5 text-xs font-semibold text-foreground hover:text-primary">{categoryName}</Link>
+              {product.productCode && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Barcode className="h-3.5 w-3.5" /> Code: {product.productCode}</span>}
+              {product.sku && <span className="inline-flex items-center gap-1 text-xs text-muted-foreground"><Tag className="h-3.5 w-3.5" /> SKU: {product.sku}</span>}
             </div>
 
-            <p className="mt-4 text-sm leading-relaxed text-muted-foreground">{product.description}</p>
+            {product.shortDescription && <p className="mt-4 text-base text-foreground">{product.shortDescription}</p>}
+
+            {/* Quick spec summary (Amazon-style) */}
+            {specs.length > 0 && (
+              <table className="mt-4 w-full text-sm">
+                <tbody>
+                  {specs.slice(0, 4).map((s, i) => (
+                    <tr key={i}>
+                      <th scope="row" className="w-2/5 py-1 pr-3 text-left font-semibold text-foreground">{s.label}</th>
+                      <td className="py-1 text-muted-foreground">{s.value}</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            )}
 
             {/* Price policy */}
-            <div className="mt-5 rounded-lg border border-dashed border-primary/30 bg-secondary/40 p-4">
+            <div className="mt-5 rounded-lg border border-dashed border-primary/40 bg-secondary p-4">
               <p className="text-sm font-semibold text-foreground">Contact for Price</p>
-              <p className="text-xs text-muted-foreground">We share our best price on enquiry. Message us on WhatsApp or call Us.</p>
+              <p className="text-xs text-muted-foreground">We share our best price on enquiry. Message us on WhatsApp ({config.whatsappDisplay}) or call us.</p>
             </div>
 
             {/* Actions */}
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
-              <WhatsAppButton href={productEnquiryUrl(product)} size="lg" className="w-full">Request Price on WhatsApp</WhatsAppButton>
-              <a href={phoneHref} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 text-sm font-bold text-primary-foreground hover:brightness-95">
+              <WhatsAppButton href={productEnquiryUrl(waProduct)} size="lg" className="w-full sm:col-span-2" >Enquire on WhatsApp</WhatsAppButton>
+              <a href={phoneHref} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 text-sm font-bold text-primary-foreground hover:bg-primary-dark">
                 <Phone className="h-4 w-4" /> Call Us
               </a>
-              <WhatsAppButton href={productEnquiryUrl(product)} size="lg" variant="outline" className="w-full">Enquire on WhatsApp</WhatsAppButton>
               <Link href={`/request-quote?product=${product.slug}`} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg border border-border px-6 text-sm font-bold text-foreground hover:bg-secondary">
                 <FileText className="h-4 w-4" /> Request a Quote
               </Link>
-            </div>
-
-            {/* Key features */}
-            <div className="mt-7">
-              <h2 className="text-lg font-bold text-foreground">Key Features</h2>
-              <ul className="mt-3 space-y-2">
-                {keyFeatures.map((f, i) => (
-                  <li key={i} className="flex items-start gap-2 text-sm text-muted-foreground">
-                    <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {f}
-                  </li>
-                ))}
-              </ul>
+              <CompareCheckbox product={waProduct} variant="button" className="sm:col-span-2" />
             </div>
           </div>
         </div>
+
+        {/* In-page section nav */}
+        <nav className="no-scrollbar mt-10 flex gap-2 overflow-x-auto border-b border-border" aria-label="Product sections">
+          {sectionNav.map((s) => (
+            <a key={s.id} href={`#${s.id}`} className="shrink-0 border-b-2 border-transparent px-3 py-2.5 text-sm font-semibold text-muted-foreground hover:border-primary hover:text-primary">
+              {s.label}
+            </a>
+          ))}
+        </nav>
+
+        {/* About this item */}
+        <section id="about" className="scroll-mt-44 pt-8" data-testid="product-about">
+          <h2 className="text-xl font-bold text-foreground">About this item</h2>
+          <ul className="mt-4 space-y-2">
+            {keyFeatures.map((f, i) => (
+              <li key={i} className="flex items-start gap-2 text-sm text-foreground">
+                <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-primary" /> {f}
+              </li>
+            ))}
+          </ul>
+          {product.description && (
+            <div className="mt-5 space-y-3 text-sm leading-relaxed text-muted-foreground">
+              {String(product.description).split(/\n{2,}/).map((para, i) => <p key={i}>{para}</p>)}
+            </div>
+          )}
+        </section>
 
         {/* Specifications */}
-        <div className="mt-10">
-          <h2 className="text-lg font-bold text-foreground">Specifications</h2>
-          <div className="mt-3 overflow-hidden rounded-xl border border-border">
-            <table className="w-full text-sm">
-              <tbody>
-                {product.specifications.map((s, i) => (
-                  <tr key={i} className={i % 2 ? 'bg-secondary/30' : 'bg-background'}>
-                    <th scope="row" className="w-1/2 px-4 py-3 text-left font-medium text-foreground sm:w-1/3">{s.label}</th>
-                    <td className="px-4 py-3 text-muted-foreground">{s.value}</td>
-                  </tr>
-                ))}
-              </tbody>
-            </table>
+        <section id="specifications" className="scroll-mt-44 pt-10" data-testid="product-specifications">
+          <h2 className="text-xl font-bold text-foreground">Product Specifications</h2>
+          <div className="mt-4 grid gap-6 lg:grid-cols-2">
+            <div>
+              <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">Technical Details</h3>
+              {specs.length > 0 ? (
+                <div className="overflow-hidden rounded-xl border border-border">
+                  <table className="w-full text-sm" data-testid="spec-table">
+                    <tbody className="divide-y divide-border">
+                      {specs.map((s, i) => (
+                        <tr key={i}>
+                          <th scope="row" className="w-2/5 bg-secondary px-4 py-3 text-left align-top font-semibold text-foreground">{s.label}</th>
+                          <td className="bg-card px-4 py-3 text-foreground">{s.value}</td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <p className="rounded-xl border border-border bg-card p-4 text-sm text-muted-foreground">Specifications available on request.</p>
+              )}
+            </div>
+            <div>
+              <h3 className="mb-2 text-sm font-bold uppercase tracking-wide text-muted-foreground">Additional Information</h3>
+              <div className="overflow-hidden rounded-xl border border-border">
+                <table className="w-full text-sm">
+                  <tbody className="divide-y divide-border">
+                    {additional.map((r) => (
+                      <tr key={r.label}>
+                        <th scope="row" className="w-2/5 bg-secondary px-4 py-3 text-left align-top font-semibold text-foreground">{r.label}</th>
+                        <td className="bg-card px-4 py-3 text-foreground">
+                          {r.href ? <Link href={r.href} className="text-primary hover:underline">{r.value}</Link> : r.value}
+                        </td>
+                      </tr>
+                    ))}
+                  </tbody>
+                </table>
+              </div>
+            </div>
           </div>
-        </div>
+        </section>
+
+        {/* Applications */}
+        {applications.length > 0 && (
+          <section id="applications" className="scroll-mt-44 pt-10" data-testid="product-applications">
+            <h2 className="text-xl font-bold text-foreground">Applications</h2>
+            <p className="mt-1 text-sm text-muted-foreground">Where this product is commonly used</p>
+            <ul className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              {applications.map((a, i) => (
+                <li key={i} className="flex items-start gap-3 rounded-xl border border-border bg-secondary p-4 text-sm font-medium text-foreground">
+                  <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-accent text-primary"><Wrench className="h-4 w-4" /></span>
+                  <span className="pt-1">{a}</span>
+                </li>
+              ))}
+            </ul>
+          </section>
+        )}
+
+        {/* Brand */}
+        <section id="brand" className="scroll-mt-44 pt-10" data-testid="product-brand">
+          <h2 className="text-xl font-bold text-foreground">About the Brand</h2>
+          <div className="mt-4 flex flex-col gap-5 rounded-2xl border border-border bg-card p-6 sm:flex-row sm:items-center">
+            <div className="flex h-16 w-16 shrink-0 items-center justify-center rounded-xl bg-accent text-xl font-extrabold text-primary">
+              {String(brandName).slice(0, 2).toUpperCase()}
+            </div>
+            <div className="flex-1">
+              <h3 className="text-lg font-bold text-foreground">{brandName}</h3>
+              {brand?.description && <p className="mt-1 text-sm text-muted-foreground">{brand.description}</p>}
+              <p className="mt-1 text-xs text-muted-foreground">{brandCount} product{brandCount === 1 ? '' : 's'} in our catalogue</p>
+            </div>
+            <Link href={`/brands/${product.brand}`} className="inline-flex h-11 items-center justify-center gap-2 rounded-lg border border-primary px-5 text-sm font-bold text-primary hover:bg-primary hover:text-primary-foreground">
+              View all {brandName} <ArrowRight className="h-4 w-4" />
+            </Link>
+          </div>
+        </section>
       </div>
 
       {together.length > 0 && (
-        <div className="bg-secondary/30">
+        <div className="bg-secondary">
           <ProductCarousel title="Frequently Used Together" subtitle="Complete your setup" products={together} />
         </div>
       )}
@@ -151,7 +262,7 @@ export default async function ProductDetailPage({ params }) {
         <ProductCarousel title="Similar Products" subtitle="More in this category" products={similar} viewAllHref={`/categories/${product.category}`} />
       )}
       {alternatives.length > 0 && (
-        <div className="bg-secondary/30">
+        <div className="bg-secondary">
           <ProductCarousel title="Alternative Products" subtitle="Other options to consider" products={alternatives} />
         </div>
       )}

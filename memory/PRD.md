@@ -61,3 +61,11 @@ next-sanity@9.8.40 sanity@3.68.3 styled-components@6.1.13 @sanity/client@6.27.2 
 - Home: hero with large centred search + category quick-links + WhatsApp enquiry button; category grid; Featured products GRID only (New/Popular/Bathroom rows removed from home); brands; why-us; contact CTA.
 - WhatsApp buttons kept green. Footer/Contact/About show full address + WhatsApp.
 - `npm run build` passes (exit 0). Zip refreshed: /app/sri-ganesh-electricals-website.zip
+
+## Phase: Filters, product detail, global search, compare (2025-07)
+- Category pages: Amazon-style sidebar (Category list w/ "All" -> navigates; Brand single-select w/ "All" + counts; Availability), sort toolbar, filter chips, ?brand= URL sync. Grid 2/3/4 cols.
+- Product page: gallery (arrows, counter, fullscreen dialog), About this item, Technical Details + Additional Information tables, Applications, About the Brand, WhatsApp pre-filled (name, brand, SKU, code, page link if NEXT_PUBLIC_SITE_URL/BASE_URL set), Add to Compare.
+- `applications` field: lib/data.js APPLICATIONS map, Sanity schema + GROQ + seed; catalog falls back to demo list by slug.
+- Search: tokenized AND match across name/brand/category/SKU/tags/specs/applications/description, relevance ranking (lib/data.js scoreProduct). GET /api/search?q= powers live suggestions in header/hero SearchBar. /search uses CatalogExplorer facets.
+- Compare: lib/compare.js (localStorage `sge-compare`, max 4), CompareCheckbox on cards + product page, CompareTray bottom bar, header Compare link w/ count, /compare page (picker, side-by-side table, highlight/only differences, share link ?p=a,b, WhatsApp enquire all).
+- `npm run build` exit 0 (50 pages). Zip refreshed.

@@ -4,22 +4,25 @@ import { useMemo } from 'react';
 import Link from 'next/link';
 import { useSearchParams } from 'next/navigation';
 import SearchBar from './SearchBar';
-import ProductGrid from './ProductGrid';
+import CatalogExplorer from './CatalogExplorer';
+import EmptyState from './EmptyState';
 import { filterProductsByQuery } from '@/lib/data';
 
-// Receives the full catalog from the server page (Sanity or demo data) and
-// filters client-side so typing feels instant.
+// Global search: every word must match name, brand, category, specs,
+// applications, tags or SKU. Results are ranked by relevance and can be
+// narrowed with the same category / brand / availability filters.
 export default function SearchClient({ products = [], categories = [], brands = [] }) {
   const sp = useSearchParams();
   const q = sp.get('q') || '';
-  const results = useMemo(() => filterProductsByQuery(products, q, { brands, categories }), [products, brands, categories, q]);
-  const suggestions = ['Jaquar', 'Berger', 'CPVC pipe', 'water tank', 'ceiling fan', 'wash basin'];
+  const total = useMemo(() => filterProductsByQuery(products, q, { brands, categories }).length, [products, brands, categories, q]);
+  const suggestions = ['Jaquar', 'Berger', 'CPVC pipe', 'water tank', 'ceiling fan', 'wash basin', '1200mm', 'hot water'];
 
   return (
     <div>
       <h1 className="text-2xl font-extrabold text-foreground sm:text-3xl">Search Products</h1>
+      <p className="mt-1 text-sm text-muted-foreground">Search by product name, brand, category, size or any specification.</p>
       <div className="mt-4 max-w-2xl">
-        <SearchBar defaultValue={q} autoFocus />
+        <SearchBar defaultValue={q} autoFocus={!q} suggest={false} />
       </div>
 
       {!q ? (
@@ -37,18 +40,28 @@ export default function SearchClient({ products = [], categories = [], brands = 
             ))}
           </div>
         </div>
+      ) : total === 0 ? (
+        <div className="mt-6">
+          <EmptyState
+            title={`No results for “${q}”`}
+            description="Try a different keyword, brand, size or SKU — or browse all products."
+            actionLabel="Browse all products"
+            actionHref="/products"
+          />
+        </div>
       ) : (
         <div className="mt-6">
-          <p className="mb-4 text-sm text-muted-foreground">
-            <span className="font-semibold text-foreground">{results.length}</span> result{results.length === 1 ? '' : 's'} for “<span className="font-semibold text-foreground">{q}</span>”
+          <p className="mb-4 text-sm text-muted-foreground" data-testid="search-summary">
+            <span className="font-semibold text-foreground">{total}</span> result{total === 1 ? '' : 's'} for “<span className="font-semibold text-foreground">{q}</span>”
           </p>
-          <ProductGrid
-            products={results}
-            emptyProps={{
-              title: `No results for “${q}”`,
-              description: 'Try a different keyword, brand or SKU — or browse all products.',
-              actionLabel: 'Browse all products', actionHref: '/products',
-            }}
+          <CatalogExplorer
+            key={q}
+            products={products}
+            categories={categories}
+            brands={brands}
+            presetQuery={q}
+            showSearch={false}
+            syncUrl
           />
         </div>
       )}

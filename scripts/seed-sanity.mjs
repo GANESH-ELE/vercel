@@ -107,6 +107,7 @@ async function run() {
       image: main, gallery,
       specifications: (p.specifications || []).map((s, i) => ({ _type: 'spec', _key: `s${i + 1}`, label: s.label, value: s.value })),
       tags: p.tags || [],
+      applications: p.applications || [],
       relatedProducts: [], // linked in pass 2 (targets may not exist yet)
     });
     console.log(`  ✓ ${p.name}`);

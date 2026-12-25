@@ -3,6 +3,7 @@ import { Providers } from './providers';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
 import StickyWhatsApp from '@/components/StickyWhatsApp';
+import CompareTray from '@/components/CompareTray';
 import { Toaster } from '@/components/ui/sonner';
 import SiteChrome from '@/components/SiteChrome';
 import config from '@/lib/config';
@@ -60,7 +61,7 @@ export default function RootLayout({ children }) {
           <SiteChrome
             header={<Header />}
             footer={<Footer />}
-            sticky={<StickyWhatsApp />}
+            sticky={<><CompareTray /><StickyWhatsApp /></>}
             toaster={<Toaster position="top-center" richColors />}
           >
             {children}

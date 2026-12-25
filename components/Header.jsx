@@ -7,6 +7,7 @@ import { Phone, Menu, X, Store, MessageCircle, MapPin } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger, SheetClose } from '@/components/ui/sheet';
 import SearchBar from './SearchBar';
 import ThemeToggle from './ThemeToggle';
+import { useCompare } from '@/lib/compare';
 import config, { WHATSAPP_GREEN } from '@/lib/config';
 import { generalEnquiryUrl } from '@/lib/whatsapp';
 
@@ -15,6 +16,7 @@ const NAV = [
   { label: 'Products', href: '/products' },
   { label: 'Categories', href: '/categories' },
   { label: 'Brands', href: '/brands' },
+  { label: 'Compare', href: '/compare' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
 ];
@@ -23,6 +25,10 @@ export default function Header() {
   const [open, setOpen] = useState(false);
   const pathname = usePathname() || '/';
   const isHome = pathname === '/';
+  const { count: compareCount } = useCompare();
+  const badge = (n) => (n.href === '/compare' && compareCount > 0
+    ? <span className="ml-1 inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-primary px-1.5 text-[11px] font-bold text-primary-foreground" data-testid="compare-count-badge">{compareCount}</span>
+    : null);
   const phoneHref = `tel:${config.phone.replace(/\s/g, '')}`;
 
   return (
@@ -66,14 +72,14 @@ export default function Header() {
             </span>
           </Link>
 
-          <nav className="hidden items-center gap-1 lg:flex">
+          <nav className="hidden items-center gap-1 xl:flex">
             {NAV.map((n) => (
               <Link
                 key={n.href}
                 href={n.href}
-                className={`rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary ${pathname === n.href ? 'text-primary' : 'text-foreground'}`}
+                className={`inline-flex items-center rounded-md px-3 py-2 text-sm font-medium transition-colors hover:bg-secondary hover:text-primary ${pathname === n.href ? 'text-primary' : 'text-foreground'}`}
               >
-                {n.label}
+                {n.label}{badge(n)}
               </Link>
             ))}
           </nav>
@@ -100,7 +106,7 @@ export default function Header() {
               <SheetTrigger asChild>
                 <button
                   aria-label="Open menu"
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border text-foreground lg:hidden"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg border border-border text-foreground xl:hidden"
                 >
                   <Menu className="h-5 w-5" />
                 </button>
@@ -119,9 +125,9 @@ export default function Header() {
                     <SheetClose asChild key={n.href}>
                       <Link
                         href={n.href}
-                        className="rounded-lg px-4 py-3 text-base font-medium text-foreground hover:bg-secondary"
+                        className="flex items-center rounded-lg px-4 py-3 text-base font-medium text-foreground hover:bg-secondary"
                       >
-                        {n.label}
+                        {n.label}{badge(n)}
                       </Link>
                     </SheetClose>
                   ))}

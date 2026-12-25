@@ -2,104 +2,184 @@
 
 import { useMemo, useState, useCallback } from 'react';
 import { useRouter, usePathname, useSearchParams } from 'next/navigation';
-import { SlidersHorizontal } from 'lucide-react';
+import { SlidersHorizontal, X } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/components/ui/sheet';
 import Filters from './Filters';
 import ProductGrid from './ProductGrid';
-import { filterProductsByQuery } from '@/lib/data';
+import { filterProductsByQuery, tokenizeQuery } from '@/lib/data';
 
-function matchesQuery(p, q) {
-  if (!q) return true;
-  return filterProductsByQuery([p], q).length > 0;
-}
-
-function sortProducts(list, sort) {
+function sortProducts(list, sort, hasQuery) {
   const arr = [...list];
   switch (sort) {
     case 'name': return arr.sort((a, b) => a.name.localeCompare(b.name));
     case 'newest': return arr.sort((a, b) => Number(b.newArrival) - Number(a.newArrival) || a.name.localeCompare(b.name));
     case 'popular': return arr.sort((a, b) => Number(b.popular) - Number(a.popular) || a.name.localeCompare(b.name));
+    case 'relevance': return arr; // already ranked by search
     case 'featured':
-    default: return arr.sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name));
+    default: return hasQuery ? arr : arr.sort((a, b) => Number(b.featured) - Number(a.featured) || a.name.localeCompare(b.name));
   }
 }
 
+const countBy = (list, key) => list.reduce((acc, p) => { acc[p[key]] = (acc[p[key]] || 0) + 1; return acc; }, {});
+
+/**
+ * Product listing with Amazon-style sidebar filters.
+ * - lockedCategory: set on /categories/[slug]; picking another category
+ *   navigates to that category page ("All" -> /products), keeping the brand.
+ * - syncUrl: mirrors filter state to the query string (shareable links).
+ * - showSearch=false + presetQuery: used by /search (query comes from URL).
+ */
 export default function CatalogExplorer({
   products = [], categories = [], brands = [],
-  showCategory = true, showBrand = true, syncUrl = false,
+  showCategory = true, showBrand = true, showSearch = true, syncUrl = false,
+  lockedCategory = '', presetQuery = '',
 }) {
   const router = useRouter();
   const pathname = usePathname();
   const sp = useSearchParams();
 
   const [value, setValue] = useState({
-    q: sp.get('q') || '',
-    category: showCategory ? (sp.get('category') || '') : '',
+    q: showSearch ? (sp.get('q') || '') : '',
+    category: lockedCategory || (showCategory ? (sp.get('category') || '') : ''),
     brand: showBrand ? (sp.get('brand') || '') : '',
     availability: sp.get('availability') || '',
-    sort: sp.get('sort') || 'featured',
+    sort: sp.get('sort') || (presetQuery ? 'relevance' : 'featured'),
   });
 
   const onChange = useCallback((next) => {
-    setValue(next);
+    const merged = lockedCategory ? { ...next, category: lockedCategory } : next;
+    setValue(merged);
     if (syncUrl) {
       const params = new URLSearchParams();
-      if (next.q) params.set('q', next.q);
-      if (next.category) params.set('category', next.category);
-      if (next.brand) params.set('brand', next.brand);
-      if (next.availability) params.set('availability', next.availability);
-      if (next.sort && next.sort !== 'featured') params.set('sort', next.sort);
+      if (presetQuery) params.set('q', presetQuery);
+      else if (merged.q) params.set('q', merged.q);
+      if (merged.category && !lockedCategory) params.set('category', merged.category);
+      if (merged.brand) params.set('brand', merged.brand);
+      if (merged.availability) params.set('availability', merged.availability);
+      if (merged.sort && merged.sort !== 'featured' && merged.sort !== 'relevance') params.set('sort', merged.sort);
       const qs = params.toString();
       router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false });
     }
-  }, [syncUrl, router, pathname]);
+  }, [syncUrl, router, pathname, lockedCategory, presetQuery]);
+
+  const onCategory = useCallback((slug) => {
+    const params = new URLSearchParams();
+    if (value.brand) params.set('brand', value.brand);
+    const qs = params.toString();
+    if (!slug) router.push(qs ? `/products?${qs}` : '/products');
+    else if (slug !== lockedCategory) router.push(`/categories/${slug}${qs ? `?${qs}` : ''}`);
+  }, [router, value.brand, lockedCategory]);
+
+  // Base scope = search query + availability (used for facet counts)
+  const baseScope = useMemo(() => {
+    const q = presetQuery || value.q;
+    const list = tokenizeQuery(q).length ? filterProductsByQuery(products, q, { brands, categories }) : products;
+    return value.availability ? list.filter((p) => p.availability === value.availability) : list;
+  }, [products, brands, categories, value.q, value.availability, presetQuery]);
+
+  const categoryScope = useMemo(
+    () => (value.brand ? baseScope.filter((p) => p.brand === value.brand) : baseScope),
+    [baseScope, value.brand]
+  );
+  const brandScope = useMemo(
+    () => (value.category ? baseScope.filter((p) => p.category === value.category) : baseScope),
+    [baseScope, value.category]
+  );
+  const categoryCounts = useMemo(() => countBy(categoryScope, 'category'), [categoryScope]);
+  const brandCounts = useMemo(() => countBy(brandScope, 'brand'), [brandScope]);
 
   const filtered = useMemo(() => {
-    let list = products.filter((p) => {
-      if (value.category && p.category !== value.category) return false;
-      if (value.brand && p.brand !== value.brand) return false;
-      if (value.availability && p.availability !== value.availability) return false;
-      return matchesQuery(p, value.q);
-    });
-    return sortProducts(list, value.sort);
-  }, [products, value]);
+    const list = brandScope.filter((p) => !value.brand || p.brand === value.brand);
+    return sortProducts(list, value.sort, !!tokenizeQuery(presetQuery || value.q).length);
+  }, [brandScope, value.brand, value.sort, value.q, presetQuery]);
+
+  const nameOf = (arr, slug) => arr.find((x) => x.slug === slug)?.name || slug;
+  const chips = [
+    !lockedCategory && value.category && { key: 'category', label: nameOf(categories, value.category) },
+    value.brand && { key: 'brand', label: nameOf(brands, value.brand) },
+    value.availability && { key: 'availability', label: value.availability },
+    showSearch && value.q && { key: 'q', label: `“${value.q}”` },
+  ].filter(Boolean);
 
   const filterEl = (
-    <Filters value={value} onChange={onChange} categories={categories} brands={brands} showCategory={showCategory} showBrand={showBrand} />
+    <Filters
+      value={value}
+      onChange={onChange}
+      onCategory={lockedCategory ? onCategory : undefined}
+      categories={categories}
+      brands={brands}
+      categoryCounts={categoryCounts}
+      brandCounts={brandCounts}
+      totalInScope={brandScope.length}
+      showCategory={showCategory}
+      showBrand={showBrand}
+      showSearch={showSearch}
+    />
   );
 
   return (
-    <div className="grid gap-6 lg:grid-cols-[260px_1fr]">
+    <div className="grid gap-6 lg:grid-cols-[250px_1fr]" data-testid="catalog-explorer">
       <aside className="hidden lg:block">
-        <div className="sticky top-40 rounded-xl border border-border bg-card p-5">
-          <h2 className="mb-4 text-sm font-bold uppercase tracking-wide">Filters</h2>
+        <div className="sticky top-40 max-h-[calc(100vh-11rem)] overflow-y-auto rounded-xl border border-border bg-card p-4">
           {filterEl}
         </div>
       </aside>
 
-      <div>
-        <div className="mb-4 flex items-center justify-between gap-3">
-          <p className="text-sm text-muted-foreground">
+      <div className="min-w-0">
+        {/* Toolbar */}
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-border bg-secondary px-4 py-2.5">
+          <p className="text-sm text-muted-foreground" data-testid="results-count">
             <span className="font-semibold text-foreground">{filtered.length}</span> product{filtered.length === 1 ? '' : 's'}
           </p>
-          <div className="lg:hidden">
-            <Sheet>
-              <SheetTrigger asChild>
-                <button className="inline-flex h-10 items-center gap-2 rounded-lg border border-border px-4 text-sm font-semibold hover:bg-secondary">
-                  <SlidersHorizontal className="h-4 w-4" /> Filters
-                </button>
-              </SheetTrigger>
-              <SheetContent side="left" className="w-80 overflow-y-auto">
-                <SheetHeader><SheetTitle>Filters</SheetTitle></SheetHeader>
-                <div className="mt-5">{filterEl}</div>
-              </SheetContent>
-            </Sheet>
+          <div className="flex items-center gap-2">
+            <label className="hidden text-xs font-semibold text-muted-foreground sm:block" htmlFor="sort-select">Sort by</label>
+            <select
+              id="sort-select"
+              data-testid="sort-select"
+              value={value.sort}
+              onChange={(e) => onChange({ ...value, sort: e.target.value })}
+              className="h-9 rounded-lg border border-border bg-background px-2 text-sm outline-none focus:border-primary"
+            >
+              {(presetQuery || value.q) && <option value="relevance">Relevance</option>}
+              <option value="featured">Featured</option>
+              <option value="newest">Newest</option>
+              <option value="popular">Popularity</option>
+              <option value="name">Name (A–Z)</option>
+            </select>
+            <div className="lg:hidden">
+              <Sheet>
+                <SheetTrigger asChild>
+                  <button className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm font-semibold hover:bg-card" data-testid="mobile-filters-button">
+                    <SlidersHorizontal className="h-4 w-4" /> Filters
+                  </button>
+                </SheetTrigger>
+                <SheetContent side="left" className="w-80 overflow-y-auto">
+                  <SheetHeader><SheetTitle>Filters</SheetTitle></SheetHeader>
+                  <div className="mt-5">{filterEl}</div>
+                </SheetContent>
+              </Sheet>
+            </div>
           </div>
         </div>
 
+        {chips.length > 0 && (
+          <div className="mb-4 flex flex-wrap gap-2">
+            {chips.map((c) => (
+              <button
+                key={c.key}
+                type="button"
+                onClick={() => onChange({ ...value, [c.key]: '' })}
+                className="inline-flex items-center gap-1 rounded-full border border-primary/30 bg-accent px-3 py-1 text-xs font-semibold text-primary hover:bg-primary hover:text-primary-foreground"
+              >
+                {c.label} <X className="h-3 w-3" />
+              </button>
+            ))}
+          </div>
+        )}
+
         <ProductGrid
           products={filtered}
-          emptyProps={{ title: 'No matching products', description: 'Try clearing filters or searching a different term.', actionLabel: 'Clear all', actionHref: pathname }}
+          emptyProps={{ title: 'No matching products', description: 'Try "All Brands", clear filters or search a different term.', actionLabel: 'Browse all products', actionHref: '/products' }}
         />
       </div>
     </div>

@@ -42,6 +42,8 @@ export const product = {
         preview: { select: { title: 'label', subtitle: 'value' } },
       }],
       description: 'Example: Label = "Wattage", Value = "18 W".' },
+    { name: 'applications', title: 'Applications', type: 'array', group: 'details', of: [{ type: 'string' }],
+      description: 'Where this product is used. One line each. Example: "Hot water lines from geysers".' },
     { name: 'tags', title: 'Search tags', type: 'array', group: 'details', of: [{ type: 'string' }], options: { layout: 'tags' },
       description: 'Extra words customers may search for. Example: wire, copper, cable.' },
     { name: 'relatedProducts', title: 'Related products', type: 'array', group: 'details', of: [{ type: 'reference', to: [{ type: 'product' }] }],

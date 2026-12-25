@@ -18,6 +18,7 @@ export const PRODUCT_FIELDS = `
   newArrival,
   popular,
   specifications[]{ label, value },
+  applications,
   "relatedProductIds": relatedProducts[]->_id,
   sku,
   productCode,
