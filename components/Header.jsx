@@ -7,6 +7,8 @@ import { Phone, Menu, X, Store, MessageCircle, MapPin } from 'lucide-react';
 import { Sheet, SheetContent, SheetTrigger, SheetClose } from '@/components/ui/sheet';
 import SearchBar from './SearchBar';
 import ThemeToggle from './ThemeToggle';
+import AccountMenu from './AccountMenu';
+import CartLink from './CartLink';
 import { useCompare } from '@/lib/compare';
 import config, { WHATSAPP_GREEN } from '@/lib/config';
 import { generalEnquiryUrl } from '@/lib/whatsapp';
@@ -16,6 +18,7 @@ const NAV = [
   { label: 'Products', href: '/products' },
   { label: 'Categories', href: '/categories' },
   { label: 'Brands', href: '/brands' },
+  { label: 'Pump Selector', href: '/pump-selector' },
   { label: 'Compare', href: '/compare' },
   { label: 'About', href: '/about' },
   { label: 'Contact', href: '/contact' },
@@ -87,7 +90,7 @@ export default function Header() {
           <div className="flex items-center gap-2">
             <a
               href={phoneHref}
-              className="hidden h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-secondary sm:inline-flex"
+              className="hidden h-10 items-center gap-2 rounded-lg border border-border px-3 text-sm font-semibold text-foreground hover:bg-secondary lg:inline-flex"
             >
               <Phone className="h-4 w-4 text-primary" /> Call
             </a>
@@ -101,6 +104,8 @@ export default function Header() {
               <MessageCircle className="h-4 w-4" /> WhatsApp
             </a>
             <ThemeToggle />
+            <CartLink />
+            <AccountMenu />
 
             <Sheet open={open} onOpenChange={setOpen}>
               <SheetTrigger asChild>

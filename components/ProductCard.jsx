@@ -3,6 +3,8 @@ import { Eye } from 'lucide-react';
 import AvailabilityBadge from './AvailabilityBadge';
 import WhatsAppButton from './WhatsAppButton';
 import CompareCheckbox from './CompareCheckbox';
+import PriceTag from './PriceTag';
+import AddToQuoteButton from './AddToQuoteButton';
 import { getBrandName, getCategoryName } from '@/lib/data';
 import { productEnquiryUrl } from '@/lib/whatsapp';
 
@@ -42,7 +44,7 @@ export default function ProductCard({ product }) {
             {product.name}
           </h3>
         </Link>
-        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{categoryName}</p>
+        <p className="mt-0.5 truncate text-[11px] text-muted-foreground">{categoryName}{product.subcategory ? ` › ${product.subcategory}` : ''}</p>
 
         {keySpecs.length > 0 && (
           <dl className="mt-2 space-y-0.5 text-xs">
@@ -55,7 +57,8 @@ export default function ProductCard({ product }) {
           </dl>
         )}
 
-        <div className="mt-3">
+        <div className="mt-3 flex flex-col items-start gap-2">
+          <PriceTag slug={product.slug} />
           <AvailabilityBadge availability={product.availability} />
         </div>
 
@@ -66,6 +69,7 @@ export default function ProductCard({ product }) {
           >
             <Eye className="h-4 w-4" /> View Product
           </Link>
+          <AddToQuoteButton product={{ ...product, brandName }} />
           <WhatsAppButton href={productEnquiryUrl({ ...product, brandName })} size="default">
             Enquire on WhatsApp
           </WhatsAppButton>

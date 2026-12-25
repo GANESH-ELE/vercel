@@ -7,7 +7,7 @@ import ProductGrid from '@/components/ProductGrid';
 import config, { WHATSAPP_GREEN } from '@/lib/config';
 import { generalEnquiryUrl } from '@/lib/whatsapp';
 import {
-  getAllCategories, getAllBrands, getFeaturedProducts, getPopularProducts,
+  getAllCategories, getAllBrands, getFeaturedProducts, getPopularProducts, getAllProducts,
 } from '@/lib/catalog';
 
 const WHY = [
@@ -24,7 +24,8 @@ export default async function HomePage() {
     getAllCategories(), getAllBrands(), getFeaturedProducts(), getPopularProducts(),
   ]);
   // Featured grid (falls back to popular items if fewer than 4 are marked featured)
-  const featured = (featuredRaw.length >= 4 ? featuredRaw : [...featuredRaw, ...popular.filter((p) => !featuredRaw.some((f) => f.id === p.id))]).slice(0, 8);
+  let featured = (featuredRaw.length >= 4 ? featuredRaw : [...featuredRaw, ...popular.filter((p) => !featuredRaw.some((f) => f.id === p.id))]).slice(0, 8);
+  if (featured.length < 4) featured = [...featured, ...(await getAllProducts()).filter((p) => !featured.some((f) => f.id === p.id))].slice(0, 8);
 
   return (
     <>

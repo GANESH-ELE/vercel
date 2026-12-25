@@ -36,7 +36,7 @@ function OptionRow({ active, label, count, onClick, testId }) {
 export default function Filters({
   value, onChange, onCategory,
   categories = [], brands = [],
-  categoryCounts = {}, brandCounts = {}, totalInScope,
+  categoryCounts = {}, brandCounts = {}, totalInScope, subcategories = [],
   showCategory = true, showBrand = true, showSearch = true,
 }) {
   const set = (patch) => onChange({ ...value, ...patch });
@@ -74,6 +74,18 @@ export default function Filters({
         </div>
       )}
 
+      {subcategories.length > 0 && (
+        <div data-testid="filter-subcategory">
+          <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Sub-category</h3>
+          <ul className="space-y-0.5">
+            <OptionRow active={!value.sub} label="All" count={subcategories.reduce((a, b) => a + b.count, 0)} onClick={() => set({ sub: '' })} testId="filter-sub-all" />
+            {subcategories.map((sc) => (
+              <OptionRow key={sc.name} active={value.sub === sc.name} label={sc.name} count={sc.count} onClick={() => set({ sub: sc.name })} />
+            ))}
+          </ul>
+        </div>
+      )}
+
       {showBrand && (
         <div data-testid="filter-brand">
           <h3 className="mb-2 text-xs font-bold uppercase tracking-wide text-muted-foreground">Brand</h3>
@@ -99,7 +111,7 @@ export default function Filters({
 
       <button
         type="button"
-        onClick={() => onChange({ ...value, q: '', category: onCategory ? value.category : '', brand: '', availability: '', sort: value.sort || 'featured' })}
+        onClick={() => onChange({ ...value, q: '', sub: '', category: onCategory ? value.category : '', brand: '', availability: '', sort: value.sort || 'featured' })}
         className="inline-flex items-center gap-1 text-sm font-semibold text-primary hover:underline"
         data-testid="filter-clear"
       >

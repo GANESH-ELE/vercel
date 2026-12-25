@@ -128,7 +128,7 @@ export default function SearchBar({ defaultValue = '', placeholder = 'Search pro
                       onMouseEnter={() => setActive(i)}
                       className={`flex items-center gap-3 px-4 py-2 ${i === active ? 'bg-secondary' : 'hover:bg-secondary'}`}
                     >
-                      <img src={p.image} alt="" className="h-10 w-10 shrink-0 rounded-md object-cover" />
+                      <img src={p.image} alt={p.name} className="h-10 w-10 shrink-0 rounded-md object-cover" />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
                         <span className="block truncate text-xs text-muted-foreground">{p.brandName} · {p.categoryName}</span>

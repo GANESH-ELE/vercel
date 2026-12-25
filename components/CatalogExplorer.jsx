@@ -42,6 +42,7 @@ export default function CatalogExplorer({
     q: showSearch ? (sp.get('q') || '') : '',
     category: lockedCategory || (showCategory ? (sp.get('category') || '') : ''),
     brand: showBrand ? (sp.get('brand') || '') : '',
+    sub: sp.get('sub') || '',
     availability: sp.get('availability') || '',
     sort: sp.get('sort') || (presetQuery ? 'relevance' : 'featured'),
   });
@@ -55,6 +56,7 @@ export default function CatalogExplorer({
       else if (merged.q) params.set('q', merged.q);
       if (merged.category && !lockedCategory) params.set('category', merged.category);
       if (merged.brand) params.set('brand', merged.brand);
+      if (merged.sub) params.set('sub', merged.sub);
       if (merged.availability) params.set('availability', merged.availability);
       if (merged.sort && merged.sort !== 'featured' && merged.sort !== 'relevance') params.set('sort', merged.sort);
       const qs = params.toString();
@@ -81,9 +83,20 @@ export default function CatalogExplorer({
     () => (value.brand ? baseScope.filter((p) => p.brand === value.brand) : baseScope),
     [baseScope, value.brand]
   );
-  const brandScope = useMemo(
+  const catOnly = useMemo(
     () => (value.category ? baseScope.filter((p) => p.category === value.category) : baseScope),
     [baseScope, value.category]
+  );
+  // Sub-categories (Sheet "category" column) inside the chosen main category
+  const subcategories = useMemo(() => {
+    if (!value.category) return [];
+    const m = new Map();
+    catOnly.forEach((p) => { if (p.subcategory) m.set(p.subcategory, (m.get(p.subcategory) || 0) + 1); });
+    return [...m.entries()].sort((a, b) => a[0].localeCompare(b[0])).map(([name, count]) => ({ name, count }));
+  }, [catOnly, value.category]);
+  const brandScope = useMemo(
+    () => (value.sub ? catOnly.filter((p) => p.subcategory === value.sub) : catOnly),
+    [catOnly, value.sub]
   );
   const categoryCounts = useMemo(() => countBy(categoryScope, 'category'), [categoryScope]);
   const brandCounts = useMemo(() => countBy(brandScope, 'brand'), [brandScope]);
@@ -96,6 +109,7 @@ export default function CatalogExplorer({
   const nameOf = (arr, slug) => arr.find((x) => x.slug === slug)?.name || slug;
   const chips = [
     !lockedCategory && value.category && { key: 'category', label: nameOf(categories, value.category) },
+    value.sub && { key: 'sub', label: value.sub },
     value.brand && { key: 'brand', label: nameOf(brands, value.brand) },
     value.availability && { key: 'availability', label: value.availability },
     showSearch && value.q && { key: 'q', label: `“${value.q}”` },
@@ -109,6 +123,7 @@ export default function CatalogExplorer({
       categories={categories}
       brands={brands}
       categoryCounts={categoryCounts}
+      subcategories={subcategories}
       brandCounts={brandCounts}
       totalInScope={brandScope.length}
       showCategory={showCategory}

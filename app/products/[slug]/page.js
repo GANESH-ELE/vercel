@@ -7,6 +7,8 @@ import WhatsAppButton from '@/components/WhatsAppButton';
 import AvailabilityBadge from '@/components/AvailabilityBadge';
 import ProductCarousel from '@/components/ProductCarousel';
 import CompareCheckbox from '@/components/CompareCheckbox';
+import PriceTag from '@/components/PriceTag';
+import AddToQuoteButton from '@/components/AddToQuoteButton';
 import config from '@/lib/config';
 import { productEnquiryUrl } from '@/lib/whatsapp';
 import {
@@ -38,7 +40,9 @@ export async function generateMetadata({ params }) {
   return {
     title: `${product.name} — ${brandName}`,
     description: product.shortDescription,
-    openGraph: { title: product.name, description: product.shortDescription, images: [product.image] },
+    alternates: { canonical: `/products/${product.slug}` },
+    openGraph: { title: product.name, description: product.shortDescription, images: product.image ? [{ url: product.image, alt: product.name }] : undefined },
+    twitter: { card: 'summary_large_image', title: product.name, description: product.shortDescription },
   };
 }
 
@@ -75,10 +79,10 @@ export default async function ProductDetailPage({ params }) {
   const additional = [
     { label: 'Brand', value: brandName, href: `/brands/${product.brand}` },
     { label: 'Category', value: categoryName, href: `/categories/${product.category}` },
+    { label: 'Sub-category', value: product.subcategory },
     { label: 'SKU', value: product.sku },
     { label: 'Product Code', value: product.productCode },
     { label: 'Availability', value: product.availability },
-    { label: 'Price', value: 'On request \u2014 enquire on WhatsApp' },
   ].filter((r) => r.value);
 
   const sectionNav = [
@@ -88,8 +92,33 @@ export default async function ProductDetailPage({ params }) {
     { id: 'brand', label: 'Brand' },
   ].filter(Boolean);
 
+  const siteBase = process.env.NEXT_PUBLIC_BASE_URL || '';
+  // Product structured data. Deliberately NO price/offers: prices are private.
+  const productJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'Product',
+    name: product.name,
+    description: product.shortDescription || product.description,
+    image: (product.gallery?.length ? product.gallery : [product.image]).filter(Boolean),
+    sku: product.sku || product.product_id || undefined,
+    brand: { '@type': 'Brand', name: brandName },
+    category: categoryName,
+    url: `${siteBase}/products/${product.slug}`,
+    additionalProperty: specs.slice(0, 12).map((s) => ({ '@type': 'PropertyValue', name: s.label, value: s.value })),
+  };
+  const crumbsJsonLd = {
+    '@context': 'https://schema.org',
+    '@type': 'BreadcrumbList',
+    itemListElement: [
+      { '@type': 'ListItem', position: 1, name: 'Products', item: `${siteBase}/products` },
+      { '@type': 'ListItem', position: 2, name: categoryName, item: `${siteBase}/categories/${product.category}` },
+      { '@type': 'ListItem', position: 3, name: product.name, item: `${siteBase}/products/${product.slug}` },
+    ],
+  };
+
   return (
     <>
+      <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify([productJsonLd, crumbsJsonLd]).replace(/</g, '\\u003c') }} />
       <div className="container py-8">
         <Breadcrumbs items={[
           { label: 'Products', href: '/products' },
@@ -130,13 +159,15 @@ export default async function ProductDetailPage({ params }) {
             )}
 
             {/* Price policy */}
-            <div className="mt-5 rounded-lg border border-dashed border-primary/40 bg-secondary p-4">
-              <p className="text-sm font-semibold text-foreground">Contact for Price</p>
-              <p className="text-xs text-muted-foreground">We share our best price on enquiry. Message us on WhatsApp ({config.whatsappDisplay}) or call us.</p>
+            <div className="mt-5 rounded-lg border border-dashed border-primary/40 bg-secondary p-4" data-testid="product-price-box">
+              <p className="text-xs font-semibold uppercase tracking-wide text-muted-foreground">Price</p>
+              <div className="mt-1"><PriceTag slug={product.slug} size="lg" /></div>
+              <p className="mt-1 text-xs text-muted-foreground">Approved customers see prices. Others can message us on WhatsApp ({config.whatsappDisplay}) or call for the best price.</p>
             </div>
 
             {/* Actions */}
             <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <AddToQuoteButton product={waProduct} variant="full" className="sm:col-span-2" />
               <WhatsAppButton href={productEnquiryUrl(waProduct)} size="lg" className="w-full sm:col-span-2" >Enquire on WhatsApp</WhatsAppButton>
               <a href={phoneHref} className="inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg bg-primary px-6 text-sm font-bold text-primary-foreground hover:bg-primary-dark">
                 <Phone className="h-4 w-4" /> Call Us

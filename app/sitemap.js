@@ -4,7 +4,7 @@ const base = process.env.NEXT_PUBLIC_BASE_URL || 'http://localhost:3000';
 
 export default async function sitemap() {
   const now = new Date();
-  const staticRoutes = ['', '/about', '/categories', '/products', '/brands', '/contact', '/request-quote', '/search', '/compare'].map((r) => ({
+  const staticRoutes = ['', '/about', '/categories', '/products', '/brands', '/contact', '/request-quote', '/pump-selector', '/compare'].map((r) => ({
     url: `${base}${r}`,
     lastModified: now,
     changeFrequency: 'weekly',

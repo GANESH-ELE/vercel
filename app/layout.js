@@ -1,4 +1,5 @@
 import './globals.css';
+import { ClerkProvider } from '@clerk/nextjs';
 import { Providers } from './providers';
 import Header from '@/components/Header';
 import Footer from '@/components/Footer';
@@ -22,22 +23,31 @@ export const metadata = {
     'building materials Brahmavara', 'plumbing', 'sanitaryware', 'bathroom fittings',
     'electrical', 'Berger Paints', 'water tanks', 'hardware', 'pipes and fittings',
   ],
+  alternates: { canonical: './' },
   openGraph: {
     type: 'website',
+    locale: 'en_IN',
     title: `${config.businessName} | Building & Home Materials in Brahmavara`,
     description: 'Your complete building & home materials showroom in Brahmavara. Enquire on WhatsApp.',
     siteName: config.businessName,
+    url: '/',
   },
+  twitter: { card: 'summary_large_image', title: config.businessName, description: config.tagline },
   robots: { index: true, follow: true },
 };
 
+// LocalBusiness structured data (shop name, address, phone). No prices \u2014 they are private.
 const localBusinessJsonLd = {
   '@context': 'https://schema.org',
-  '@type': 'HardwareStore',
+  '@type': ['LocalBusiness', 'HardwareStore'],
+  '@id': `${base}/#shop`,
   name: config.businessName,
+  url: base,
+  image: `${base}/opengraph-image`,
   description: config.tagline,
   telephone: config.phone,
   email: config.email,
+  hasMap: config.googleMapsUrl,
   address: {
     '@type': 'PostalAddress',
     streetAddress: config.address.line1,
@@ -46,10 +56,31 @@ const localBusinessJsonLd = {
     postalCode: '576213',
     addressCountry: 'IN',
   },
+  openingHoursSpecification: [
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: ['Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'], opens: '08:00', closes: '20:00' },
+    { '@type': 'OpeningHoursSpecification', dayOfWeek: 'Sunday', opens: '08:00', closes: '14:00' },
+  ],
   areaServed: 'Brahmavara, Karnataka',
 };
 
 export default function RootLayout({ children }) {
+  // Clerk keys are read from the server environment (never NEXT_PUBLIC_).
+  // Without them the shop still works: sign-in and prices are simply hidden.
+  const clerkKey = process.env.CLERK_PUBLISHABLE_KEY || '';
+  const authEnabled = !!(clerkKey && process.env.CLERK_SECRET_KEY);
+  const useProxy = clerkKey.startsWith('pk_live_') && process.env.CLERK_DISABLE_PROXY !== '1';
+  const app = (
+    <Providers authEnabled={authEnabled}>
+      <SiteChrome
+        header={<Header />}
+        footer={<Footer />}
+        sticky={<><CompareTray /><StickyWhatsApp /></>}
+        toaster={<Toaster position="top-center" richColors />}
+      >
+        {children}
+      </SiteChrome>
+    </Providers>
+  );
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
@@ -57,16 +88,17 @@ export default function RootLayout({ children }) {
         <script type="application/ld+json" dangerouslySetInnerHTML={{ __html: JSON.stringify(localBusinessJsonLd) }} />
       </head>
       <body>
-        <Providers>
-          <SiteChrome
-            header={<Header />}
-            footer={<Footer />}
-            sticky={<><CompareTray /><StickyWhatsApp /></>}
-            toaster={<Toaster position="top-center" richColors />}
+        {authEnabled ? (
+          <ClerkProvider
+            publishableKey={clerkKey}
+            proxyUrl={useProxy ? '/api/__clerk' : undefined}
+            appearance={{ variables: { colorPrimary: '#2563EB', borderRadius: '0.75rem' } }}
+            signInUrl="/sign-in" signUpUrl="/sign-up"
+            signInFallbackRedirectUrl="/" signUpFallbackRedirectUrl="/" afterSignOutUrl="/"
           >
-            {children}
-          </SiteChrome>
-        </Providers>
+            {app}
+          </ClerkProvider>
+        ) : app}
       </body>
     </html>
   );

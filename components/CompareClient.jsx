@@ -7,6 +7,7 @@ import { GitCompare, Plus, Search, Trash2, X, Share2, Eye } from 'lucide-react';
 import { toast } from 'sonner';
 import AvailabilityBadge from './AvailabilityBadge';
 import WhatsAppButton from './WhatsAppButton';
+import PriceTag from './PriceTag';
 import { useCompare, toCompareItem, COMPARE_MAX } from '@/lib/compare';
 import { filterProductsByQuery } from '@/lib/data';
 import { productEnquiryUrl, compareEnquiryUrl } from '@/lib/whatsapp';
@@ -50,7 +51,7 @@ function ProductPicker({ products, exclude, onPick, categories, brands }) {
                 onClick={() => { onPick(p); setQ(''); setOpen(false); }}
                 className="flex w-full items-center gap-3 px-3 py-2 text-left hover:bg-secondary"
               >
-                <img src={p.image} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
+                <img src={p.image} alt={p.name} className="h-9 w-9 shrink-0 rounded object-cover" />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-foreground">{p.name}</span>
                   <span className="block truncate text-xs text-muted-foreground">{p.brandName} · {p.categoryName}</span>
@@ -112,7 +113,9 @@ export default function CompareClient({ products = [], categories = [], brands =
   const rows = useMemo(() => {
     const overview = [
       { label: 'Brand', get: (p) => p.brandName, href: (p) => `/brands/${p.brand}` },
+      { label: 'Price', get: () => '', render: (p) => <PriceTag slug={p.slug} /> },
       { label: 'Category', get: (p) => p.categoryName, href: (p) => `/categories/${p.category}` },
+      { label: 'Sub-category', get: (p) => p.subcategory },
       { label: 'Availability', get: (p) => p.availability, render: (p) => <AvailabilityBadge availability={p.availability} /> },
       { label: 'SKU', get: (p) => p.sku },
       { label: 'Product Code', get: (p) => p.productCode },

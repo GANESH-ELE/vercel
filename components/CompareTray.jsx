@@ -25,7 +25,7 @@ export default function CompareTray() {
         <div className="no-scrollbar flex flex-1 gap-2 overflow-x-auto">
           {items.map((i) => (
             <div key={i.slug} className="relative flex w-40 shrink-0 items-center gap-2 rounded-lg border border-border bg-background p-1.5 pr-6">
-              <img src={i.image} alt="" className="h-9 w-9 shrink-0 rounded object-cover" />
+              <img src={i.image} alt={i.name} className="h-9 w-9 shrink-0 rounded object-cover" />
               <span className="line-clamp-2 text-[11px] font-medium leading-tight text-foreground">{i.name}</span>
               <button
                 type="button"
