@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { RefreshCw, CheckCircle2, AlertTriangle, Database, Users, Clock, FileSpreadsheet } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAccount } from './AccountProvider';
+import MissingPhotoReport from './MissingPhotoReport';
 
 const fmt = (iso) => (iso ? new Date(iso).toLocaleString('en-IN', { timeZone: 'Asia/Kolkata', dateStyle: 'medium', timeStyle: 'short' }) : '—');
 const ROLE_LABEL = { admin: 'Admin', approved: 'Approved (sees prices)', customer: 'Customer (awaiting approval)' };
@@ -39,7 +40,7 @@ export default function AdminClient() {
       const data = await res.json();
       setLastResult(data);
       if (data.ok) {
-        toast.success(`Synced ${data.products} products`, { description: `${data.created} new · ${data.updated} updated · ${data.deleted} removed` });
+        toast.success(`Synced ${data.products} products`, { description: `${data.created} new · ${data.updated} updated · ${data.deleted} removed${data.missing_photo_count ? ` · ${data.missing_photo_count} without a picture` : ''}` });
         refresh?.();
       } else toast.error('Sync failed', { description: data.error });
       loadAll();
@@ -118,6 +119,7 @@ export default function AdminClient() {
             <ul className="mt-2 list-disc space-y-1 pl-5 text-muted-foreground">{st.warnings.map((w, i) => <li key={i}>{w}</li>)}</ul>
           </details>
         )}
+        {st?.synced_at && st?.missing_photo_count !== undefined && <MissingPhotoReport items={st.missing_photos || []} count={st.missing_photo_count || 0} syncedAt={st.synced_at} />}
         {!status?.sheetConfigured && (
           <p className="mt-4 text-sm text-muted-foreground">Until the Google Sheet is connected, the site keeps showing the current catalogue.</p>
         )}

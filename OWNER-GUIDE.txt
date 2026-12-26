@@ -369,6 +369,18 @@ What the Admin "Product catalogue" box tells you:
         "Plumbing row 17: missing product_id or name - skipped"
      Fix those rows in the Sheet and sync again.
    * A yellow message if the last sync failed, with the reason.
+   * "Products without a picture" report (appears under the tab tags):
+        - a list of every product whose image_ref cell is empty, with its
+          Product ID, the TAB and the SHEET ROW number so you can find it
+          in seconds;
+        - "Copy list" (paste into WhatsApp/Notes) and "Download CSV";
+        - a search box when the list is long;
+        - a green "Every product has a picture" message when none is
+          missing.
+     It is rebuilt at EVERY sync (including the daily automatic one), so
+     after adding pictures just press "Sync now" and the list shrinks.
+     Products with no picture show a neutral "Photo coming soon" card on
+     the website instead of a misleading stock photo.
 
 SAFETY BUILT IN
    * If Google cannot be reached, or the Sheet has no products, the

@@ -472,7 +472,15 @@ That feature does not exist yet but is simple to build safely:
 Ask your developer/assistant for "automatic images by product_id". Tell
 them whether you want the pictures stored in Sanity or in Google Drive.
 
-5.9  Picture problems and fixes
+5.9  Finding products that still have no picture
+------------------------------------------------
+ Open your-site/admin after a sync: the box "Products without a picture"
+ lists each product with its Product ID, tab and Sheet row. Use "Copy list"
+ or "Download CSV" to share the list with whoever takes the photos. Add the
+ picture links in image_ref, press "Sync now", and the list gets shorter.
+ Products with no picture show "Photo coming soon" on the website.
+
+5.10  Picture problems and fixes
 -------------------------------
  Blank grey picture                  Drive picture not shared with "Anyone with
                                      the link", wrong file name (case!), or no
