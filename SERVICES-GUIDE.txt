@@ -1,0 +1,548 @@
+=====================================================================
+ SRI GANESH ELECTRICALS - SERVICES SETUP & HEALTH GUIDE
+ MongoDB Atlas  |  Environment Variables  |  Clerk  |  Product Images
+ Written for a person with ZERO coding knowledge
+=====================================================================
+
+Please read this box first (it saves you hours)
+-----------------------------------------------
+* Screens of websites like MongoDB, Vercel, Clerk and Google change their
+  look from time to time. Button names below are the usual ones; if one
+  looks slightly different, look for the closest wording.
+* NEVER type, paste or send a secret value (password, secret key,
+  private key, database link) in a chat, email, WhatsApp or screenshot.
+  Secrets are typed ONLY into Vercel's Environment Variables screen (or
+  the secure box that your assistant gives you).
+* IMPORTANT - ABOUT "SANITY SYNCING WITH GOOGLE SHEET":
+  In your website TODAY, the Google Sheet is the master list (all text,
+  prices, stock). Sanity is a separate, optional tool. There is NO
+  automatic link that copies the Sheet's text into Sanity or that brings
+  Sanity pictures into Sheet products. Part 5 tells you exactly what
+  works today (Google Drive / web links / GitHub folder) and, at the end,
+  what Sanity can and cannot do. If you want a real "pictures stored
+  once, matched automatically to every product_id" system, that is a
+  small feature that can be built for you (Part 5.8).
+* Order to follow for a brand-new live website:
+      1. MongoDB Atlas (database)      - Part 2
+      2. Clerk (customer sign-in)      - Part 4
+      3. Google Sheet robot + Sheet    - see OWNER-GUIDE.txt Part 4.3
+      4. Vercel environment variables  - Part 3
+      5. Deploy, sign up as admin, "Sync now"
+      6. Product pictures              - Part 5
+
+
+---------------------------------------------------------------------
+ PART 1 - WHO DOES WHAT (one-minute map)
+---------------------------------------------------------------------
+ Your website (code on GitHub)     the shop pages customers see
+ Vercel                            runs the website on the internet
+ Google Sheet "Web_Item"           the master list of products + prices
+ Google Cloud service account      a "robot" that may READ the Sheet
+ MongoDB Atlas                     the website's memory: synced products,
+                                   private prices, customer approvals
+ Clerk                             customer sign-up / sign-in / passwords
+ Google Drive (or other image
+ hosting)                          where product pictures live
+ WhatsApp                          where customers enquire / send quotes
+
+What happens when you change a price:
+   Google Sheet  ->  "Sync now" (or the automatic daily sync)
+   ->  copied into MongoDB  ->  website shows it within ~1 minute.
+
+Accounts you need (all have a free plan that is enough to start):
+   GitHub, Vercel (Hobby), MongoDB Atlas (M0 free), Clerk (free),
+   Google (Sheets + Cloud). Sanity is optional.
+
+
+---------------------------------------------------------------------
+ PART 2 - MONGODB ATLAS (THE DATABASE)
+---------------------------------------------------------------------
+2.1  What MongoDB is, in plain words
+------------------------------------
+Think of it as a very organised cupboard that lives on the internet.
+Your website puts three kinds of things in it:
+   * the product list copied from your Google Sheet
+   * the PRIVATE prices (MRP and selling price) - kept apart from
+     product text so they can never leak into public pages
+   * your customers' access level (customer / approved / admin)
+   * a backup of enquiries sent through the website forms
+You do not need to learn MongoDB. You only need to (a) create it once,
+(b) copy ONE link from it into Vercel.
+
+2.2  Create the free database (about 10 minutes)
+------------------------------------------------
+ 1. Go to  mongodb.com/atlas  >  "Try Free"  >  sign up (Google login is fine).
+ 2. If asked for an organisation / project name type: Sri Ganesh Electricals.
+ 3. Click  "Create"  (or "Build a Database")  >  choose the FREE plan  "M0".
+ 4. Provider: AWS.  Region: choose  Mumbai (ap-south-1)  - closest to you.
+ 5. Cluster name: leave "Cluster0" (any name is fine). Click  "Create".
+ 6. A "Security quickstart" appears:
+      a) USERNAME + PASSWORD  -> choose a username (e.g. ganeshshop) and
+         click "Autogenerate secure password". COPY THE PASSWORD to a
+         private notepad NOW - you cannot see it again.
+         Prefer a password with only letters and numbers. If it contains
+         symbols such as  @ : / ? # %  they must be converted in the link
+         (see 2.5) - the easiest fix is to edit the user and choose a
+         simpler password.
+      b) Click "Create Database User".
+      c) "Where would you like to connect from?" - add your current IP
+         if you wish, then continue (we fix this properly in 2.3).
+ 7. Click  "Finish and Close".
+
+2.3  Allow Vercel to reach the database (VERY important)
+--------------------------------------------------------
+Vercel does not have one fixed internet address, so Atlas must accept
+connections from anywhere (the password still protects you).
+ 1. Left menu:  Security  >  "Network Access".
+ 2. Click  "Add IP Address".
+ 3. Click  "ALLOW ACCESS FROM ANYWHERE"  (it fills 0.0.0.0/0).
+ 4. Click  "Confirm". Wait until the status says  "Active".
+If you forget this step the website shows errors such as "prices
+unavailable" or sync problems, because it cannot reach the database.
+
+2.4  Get your connection link  ->  becomes MONGO_URL
+----------------------------------------------------
+ 1. Left menu: Database  >  click  "Connect"  on your cluster.
+ 2. Choose  "Drivers"  (Node.js).
+ 3. Copy the link that looks like:
+      mongodb+srv://ganeshshop:<db_password>@cluster0.abcde.mongodb.net/?retryWrites=true&w=majority&appName=Cluster0
+ 4. Replace  <db_password>  (including the < > signs) with your real
+    password from step 2.2.
+ 5. The result is your  MONGO_URL.  Keep it in your private notepad.
+ 6. DB_NAME is just a name you choose:  sri_ganesh_catalog
+    (Atlas creates it automatically the first time the website saves
+    something. You do not create it by hand.)
+
+2.5  If the password has symbols
+--------------------------------
+ In the link, special characters must be written as codes:
+      @ = %40     : = %3A     / = %2F     ? = %3F     # = %23     % = %25
+ Example: password  Ab@12#x  is written  Ab%4012%23x  in the link.
+ (Easier: in Atlas > Security > Database Access > Edit user > set a
+  simple letters-and-numbers password, then rebuild the link.)
+
+2.6  Look at your data (to check things worked)
+-----------------------------------------------
+ Database > "Browse Collections". After the first successful Sync and
+ first sign-in you will see a database named sri_ganesh_catalog with:
+      catalog_products   the products copied from the Sheet
+      catalog_prices     the private prices (MRP + selling price)
+      catalog_meta       the last-sync report (what Admin shows)
+      users              everyone who signed in and their access level
+      enquiries          form enquiries (if any)
+ RULES: look, do not edit or delete here. To change a product, edit the
+ Google Sheet and Sync. To change a customer's access, use /admin.
+
+2.7  Keeping it safe and healthy
+--------------------------------
+ * The free M0 plan has no automatic backups. Your REAL master copy is
+   the Google Sheet, which can always be re-synced. So keep the Sheet
+   safe (File > Make a copy, once a month).
+ * Customer approvals (who may see prices) live only in MongoDB. Once a
+   month, write down the list of approved customers (Admin page) so
+   you can restore it if the database is ever lost.
+ * Atlas may "pause" a free cluster that has been unused for a long
+   time. If the site suddenly cannot load data: Atlas > Database > click
+   "Resume".
+ * The free cluster has about 512 MB. Thousands of products fit easily.
+ * Never share the connection link. If it leaks: Atlas > Database Access >
+   edit user > "Edit Password" > then update MONGO_URL in Vercel and
+   Redeploy.
+
+2.8  Moving from the test (preview) site to the live Vercel site
+----------------------------------------------------------------
+The test version you were shown uses its own temporary database. When you
+deploy on Vercel with your new Atlas database it starts EMPTY:
+   * Products: press "Sync now" in /admin - they are copied from the Sheet.
+   * Admins: the three admin emails become admins automatically the
+     first time each signs in.
+   * Approved customers: must be approved again in /admin
+     (their sign-up accounts live in Clerk; see Part 4).
+
+2.9  MongoDB problems and fixes
+-------------------------------
+ "bad auth" / "Authentication failed"   wrong username/password in MONGO_URL
+ "ENOTFOUND" / "timed out"              Network Access missing 0.0.0.0/0
+ "Prices unavailable right now"         MONGO_URL missing/wrong -> fix, Redeploy
+ Link contains < or >                   you forgot to replace <db_password>
+ Password with @ or #                   encode it (2.5) or choose a simpler one
+
+
+---------------------------------------------------------------------
+ PART 3 - ENVIRONMENT VARIABLES (VERCEL), STEP BY STEP
+---------------------------------------------------------------------
+3.1  What they are
+------------------
+Environment variables are the website's private settings, kept in
+Vercel (never in the website pages). If one is missing or wrong, only the
+matching feature breaks.
+
+3.2  Open the screen
+--------------------
+ 1. vercel.com > sign in > click your project (e.g. sri-ganesh-electricals).
+ 2. Top menu:  Settings  >  left menu:  "Environment Variables".
+
+3.3  Add one variable
+---------------------
+ 1. In "Key" type the NAME exactly (capital letters, underscores).
+ 2. In "Value" paste the value. No spaces before/after, no quotation
+    marks (except where this guide says so).
+ 3. Environments: tick  Production  (also Preview if you use previews).
+ 4. For secrets you may switch on  "Sensitive"  (value is hidden after saving).
+ 5. Click  "Save".
+ Tip: Vercel lets you paste several lines at once in the Key box in the
+ form  NAME=value  (one per line) - handy for the list below.
+
+3.4  THE MASTER CHECKLIST (tick each one)
+-----------------------------------------
+ [ ] NEXT_PUBLIC_BASE_URL         https://your-site-address  (no slash at the end)
+ [ ] NEXT_PUBLIC_SITE_URL         same address
+ [ ] MONGO_URL                    from Part 2.4
+ [ ] DB_NAME                      sri_ganesh_catalog
+ [ ] GOOGLE_SERVICE_ACCOUNT_EMAIL robot email (OWNER-GUIDE 4.3)
+ [ ] GOOGLE_PRIVATE_KEY           the long private_key (NOT private_key_id)
+ [ ] GOOGLE_CATALOG_SHEET_ID      the part of the Sheet web address between /d/ and /edit
+ [ ] CRON_SECRET                  a made-up password, 16+ letters/numbers
+ [ ] CLERK_PUBLISHABLE_KEY        from Part 4 (starts pk_)
+ [ ] CLERK_SECRET_KEY             from Part 4 (starts sk_)
+ [ ] CLERK_DISABLE_PROXY          1
+ [ ] ADMIN_EMAIL                  ganeshelectricals9@gmail.com,ganeshelectricals576213@gmail.com,thilakaraja9@gmail.com
+ Optional:
+ [ ] NEXT_PUBLIC_BUSINESS_PHONE, NEXT_PUBLIC_WHATSAPP_NUMBER (digits only,
+     e.g. 917619373606), NEXT_PUBLIC_BUSINESS_EMAIL, NEXT_PUBLIC_MAPS_URL
+ [ ] GOOGLE_SHEETS_ID / GOOGLE_SHEETS_RANGE (enquiry log sheet)
+ [ ] NEXT_PUBLIC_SANITY_PROJECT_ID / NEXT_PUBLIC_SANITY_DATASET /
+     SANITY_WRITE_TOKEN (only if you use Sanity, Part 5.7)
+
+ About GOOGLE_PRIVATE_KEY: paste the whole key exactly as in the JSON file,
+ from -----BEGIN PRIVATE KEY----- to -----END PRIVATE KEY-----. Both a
+ real multi-line paste and the one-line form with \n marks work.
+
+3.5  The golden rule: REDEPLOY after any change
+-----------------------------------------------
+Changes only take effect on the next deployment:
+ Vercel > "Deployments" > the top (latest) row > the "..." button >
+ "Redeploy" > confirm.  Wait for "Ready".
+
+3.6  Checking that the settings work
+------------------------------------
+ 1. Open your-site/admin (sign in with an admin email).
+ 2. In the "Product catalogue" box look at:
+      Sheet: connected            -> the three GOOGLE_ variables exist
+      Daily cron: on              -> CRON_SECRET exists
+      Live source: Google Sheet   -> a Sync has worked
+ 3. Press "Sync now". A green message = Sheet + database + robot all fine.
+    A yellow message tells you what is wrong (see OWNER-GUIDE Part 4.4).
+
+3.7  Changing or removing one
+-----------------------------
+ Settings > Environment Variables > find the row > "..." > Edit (or
+ Remove) > Save > Redeploy. Never keep an old leaked secret: create a new
+ one at its source (Atlas / Clerk / Google) and replace it here.
+
+3.8  Variable mistakes I see most
+---------------------------------
+ * Extra space at the start or end of the value.
+ * Forgetting to Redeploy.
+ * Using private_key_id instead of private_key.
+ * Putting NEXT_PUBLIC_BASE_URL with a slash at the end or using http://
+   instead of https://.
+ * Adding a value only for "Preview" but not "Production".
+ * Writing the name in small letters.
+ * CRON_SECRET added AFTER deploying (needs a Redeploy).
+
+
+---------------------------------------------------------------------
+ PART 4 - CLERK (CUSTOMER SIGN-UP AND SIGN-IN)
+---------------------------------------------------------------------
+4.1  What Clerk does for you
+----------------------------
+Clerk is the company that safely handles customer accounts: sign-up,
+passwords, email codes, "forgot password", Google sign-in. You never see
+or store passwords. YOUR website decides who may see PRICES (that is done
+in /admin, not in Clerk).
+
+4.2  Create your Clerk application
+----------------------------------
+ 1. Go to  clerk.com  >  "Sign up"  (use your shop Google account).
+ 2. "Create application". Name: Sri Ganesh Electricals.
+ 3. Sign-in options - switch ON:   Email  (with password)  and  Google.
+    (You may leave phone/other methods OFF.)
+ 4. Click  "Create application".
+
+4.3  Copy the two keys
+----------------------
+ 1. In Clerk's left menu choose  "API keys".
+ 2. Copy the  Publishable key  (starts with  pk_)  -> CLERK_PUBLISHABLE_KEY
+ 3. Click to reveal and copy the  Secret key  (starts with  sk_)
+    -> CLERK_SECRET_KEY
+ 4. Put both into Vercel (Part 3), add  CLERK_DISABLE_PROXY = 1, then
+    Redeploy.
+ The secret key is like a master key: never share it. If it leaks, in Clerk
+ API keys roll/regenerate it and update Vercel.
+
+4.4  Development keys vs Live (Production) keys
+-----------------------------------------------
+ * A new Clerk app starts as a DEVELOPMENT instance (keys start with
+   pk_test / sk_test). It works on your Vercel address, but sign-in
+   boxes show "Development mode" and it is meant for testing.
+ * For real customers create the PRODUCTION instance: in the Clerk
+   dashboard top bar open the "Development" dropdown > "Create
+   production instance" and follow the steps. It normally needs your OWN
+   domain name (not a vercel.app address) and asks you to add a few DNS
+   records at the company where you bought the domain (Vercel's
+   Domains page or your domain seller). It also needs your own Google
+   login credentials for "Sign in with Google" (Clerk shows a guide).
+ * Production keys start pk_live / sk_live. Replace the two keys in
+   Vercel, keep CLERK_DISABLE_PROXY = 1, Redeploy.
+ * Users created in the development instance DO NOT move to production.
+   Customers sign up again (that is why you should switch before you
+   advertise the site).
+
+4.5  Becoming an admin
+----------------------
+ * Admin emails are listed in the ADMIN_EMAIL variable (three emails
+   are already set).
+ * Each admin must open the website > "Sign in" > "Sign up" using
+   exactly that email, confirm the 6-digit code from the email, and
+   then open your-site/admin. If you use Google sign-in the Google
+   account email must be the same address.
+ * An unverified email never becomes admin.
+
+4.6  The day-to-day: approving a customer
+-----------------------------------------
+ 1. Customer signs up on your website and WhatsApps you the email used.
+ 2. You open your-site/admin > "Customers & access".
+ 3. Find their email > Access drop-down > "Approved (sees prices)".
+ 4. They refresh the page: prices, MRP, savings and the quotation cart
+    appear.
+ (No change in Clerk is needed for this.)
+
+4.7  Looking after users in the Clerk dashboard
+-----------------------------------------------
+ Clerk > "Users":
+   * see everyone who signed up, search by email
+   * click a user to see details, or to  "Ban"  /  "Lock"  a person
+   * "Delete user" removes the account completely (they can sign up
+     again later; their access level in your database is NOT shared with
+     the new account, so approve again)
+ To remove someone's price access WITHOUT deleting them: use /admin >
+ Access > "Customer (awaiting approval)".
+
+4.8  Handy Clerk settings
+-------------------------
+ * "User & authentication" > Email: keep "Verify at sign-up" ON.
+ * Branding (logo/colours) can be set under Customization.
+ * Bot / spam protection is on by default. If real customers cannot
+   sign up, ask a developer to check Clerk > Configure > Attack protection.
+ * Email codes come from Clerk; ask customers to check Spam/Promotions.
+
+4.9  Clerk problems and fixes
+-----------------------------
+ "Sign in does not open"            Clerk keys wrong/missing -> fix, Redeploy
+ Everyone sees "Price shown after   They are not approved yet -> /admin
+  approval"
+ Admin cannot open /admin           Not signed up with an admin email, or
+                                    email not verified
+ "Development mode" label           You are using test keys (see 4.4)
+ Customer lost the password         "Forgot password?" on the sign-in box
+ Approved customer sees no prices   Ask them to refresh/sign out and in; check
+                                    the selling_price cell in the Sheet
+
+
+---------------------------------------------------------------------
+ PART 5 - PRODUCT PICTURES (INVENTORY IMAGES)
+---------------------------------------------------------------------
+5.1  How the website finds a product's picture
+----------------------------------------------
+Every product row in the Google Sheet has a column  image_ref.  Whatever
+you type there is the picture. The website accepts:
+   (A) a Google Drive link               <- easiest for you
+   (B) any normal web link to a picture  (ends .jpg / .png / .webp)
+   (C) a file name like  havells-fan.jpg  stored in the website's own
+       folder  public/products  (uploaded through GitHub)
+   Several pictures: put each link/file name on a new line in the same
+   cell (Alt+Enter) - the FIRST is the main picture, the rest form the
+   gallery.
+
+5.2  Picture checklist (do this before uploading)
+-------------------------------------------------
+ * Square or near-square, about 800 x 800 to 1000 x 1000 pixels.
+ * Plain light background, product centred, no watermarks.
+ * File size under 300 KB each (use a free tool such as squoosh.app or
+   your phone's "resize" option).
+ * Format JPG (photos) or PNG/WEBP.
+ * File name = the product_id, e.g.  ELE-0001.jpg  (makes life easy; if
+   you take several photos:  ELE-0001-1.jpg, ELE-0001-2.jpg).
+ * Only upload pictures you own or have permission to use.
+
+5.3  METHOD A - Google Drive (recommended, works today, no code)
+----------------------------------------------------------------
+Once:
+ 1. drive.google.com > New > Folder > name it "Product Photos".
+ 2. Upload your pictures into it (drag and drop).
+For each picture:
+ 3. Right-click the picture > Share > under "General access" choose
+    "Anyone with the link"  (role: Viewer) > "Copy link".
+    Tip: you can select MANY pictures at once > Share > the same setting.
+ 4. Open your Google Sheet, go to the product's row and paste the link
+    into the image_ref cell.
+ 5. Press "Sync now" in /admin. Wait a minute and refresh the product page.
+Facts to know:
+ * If the picture is NOT shared with "Anyone with the link" it shows blank.
+ * A normal Drive link such as
+      https://drive.google.com/file/d/XXXXXXXX/view?usp=sharing
+   is converted by the website automatically. Do not edit it.
+ * Several pictures: paste each link on its own line in the cell.
+ * Do not delete or move a picture in Drive after linking it.
+ * If you replace a picture, use "Manage versions" in Drive (keeps the
+   same link) or paste the new link.
+
+5.4  METHOD B - any web link
+----------------------------
+If a brand or your own website already hosts the picture, paste its full
+address (starting https://) into image_ref. Make sure you have the right
+to use it, and remember the picture disappears if the other site removes it.
+
+5.5  METHOD C - upload into the website folder with GitHub (no code)
+--------------------------------------------------------------------
+Good for pictures you want to keep permanently with the website.
+ 1. github.com > open your website repository.
+ 2. Open the folder  public  (if there is no folder  products  inside
+    it, press "Add file" > "Create new file", type  products/readme.txt
+    as the name - the slash creates the folder - add any text, "Commit
+    changes").
+ 3. Open  public/products  > "Add file" > "Upload files" > drag in the
+    pictures > "Commit changes".
+ 4. Vercel automatically redeploys (wait until "Ready").
+ 5. In the Sheet put just the FILE NAME in image_ref, for example
+       ELE-0001.jpg
+    (not the folder). Sync.
+ Limits: file names are case-sensitive (ELE-0001.JPG is different from
+ ELE-0001.jpg), avoid spaces, and each upload makes a new deployment.
+ Fine for hundreds of pictures; for thousands prefer Drive.
+
+5.6  Bulk tip - filling hundreds of image_ref cells quickly
+-----------------------------------------------------------
+ * Method C: name each file exactly  <product_id>.jpg. Then in the Sheet,
+   in the image_ref column, type this formula in row 2 and drag it down:
+        =A2&".jpg"
+   (assuming product_id is in column A). Then copy the column and use
+   "Paste special > Values only" so the formula becomes plain text.
+ * Method A: share the whole "Product Photos" folder as "Anyone with the
+   link" and paste each file's link; Drive does not give one master link
+   per file, so for big batches Method C is faster.
+
+5.7  SANITY - what it is and what it does and does NOT do today
+---------------------------------------------------------------
+ * Sanity (sanity.io) is a separate online "content studio". Your website
+   contains an optional Sanity connection and a Studio page at
+   your-site/studio.
+ * TODAY: when the Google Sheet has been synced, the website shows the
+   SHEET catalogue only. Sanity is just a fall-back catalogue used if the
+   Sheet has never been synced. Text typed in Sanity does NOT go into the
+   Sheet, and text from the Sheet is NOT copied into Sanity. Pictures
+   uploaded in Sanity are NOT automatically attached to Sheet products.
+ * So you do not need Sanity to run the shop. Use Methods A, B or C.
+ * If you still want to try Sanity as a second place to keep pictures:
+     1. sanity.io > sign up > "Create project" > name it, dataset
+        "production".
+     2. Project Settings > API > copy the  Project ID.
+     3. API > Tokens > "Add API token" > permission "Editor" > copy the
+        token once.
+     4. API > CORS origins > "Add CORS origin" > your website address >
+        tick "Allow credentials".
+     5. In Vercel add  NEXT_PUBLIC_SANITY_PROJECT_ID,
+        NEXT_PUBLIC_SANITY_DATASET=production, SANITY_WRITE_TOKEN
+        (secret!) > Redeploy.
+     6. Open your-site/studio and sign in. You can create Brand,
+        Category and Product documents with pictures there.
+   Remember: it will not show on the site while the Sheet catalogue is
+   active, and the two lists are not merged.
+
+5.8  Want true "pictures in one place, matched to the Sheet automatically"?
+---------------------------------------------------------------------------
+That feature does not exist yet but is simple to build safely:
+   * You upload pictures once (to Sanity, or to a Drive folder) named
+     with the product_id, e.g.  ELE-0001.jpg
+   * During every "Sync now", the website looks for a picture with the
+     same name as each product_id and attaches it automatically - you
+     would no longer need to paste links.
+   * Optionally a nightly check lists products that still have no picture.
+Ask your developer/assistant for "automatic images by product_id". Tell
+them whether you want the pictures stored in Sanity or in Google Drive.
+
+5.9  Picture problems and fixes
+-------------------------------
+ Blank grey picture                  Drive picture not shared with "Anyone with
+                                     the link", wrong file name (case!), or no
+                                     Sync after changing the cell
+ Picture is stretched/cropped        Use a square picture (see 5.2)
+ Page loads slowly                   Pictures too big -> resize under 300 KB
+ Old picture still shows             Sync, wait one minute, refresh (Ctrl+F5)
+ Picture vanished after a while      The Drive file was deleted/moved/unshared
+
+
+---------------------------------------------------------------------
+ PART 6 - KEEPING EVERYTHING HEALTHY (ROUTINE)
+---------------------------------------------------------------------
+ EVERY DAY
+   * Answer WhatsApp enquiries; approve genuine new customers in /admin.
+ EVERY TIME YOU EDIT THE SHEET
+   * Press "Sync now". Read any warnings (rows skipped etc.).
+ EVERY WEEK
+   * /admin: "Last successful sync" should be recent. "Products on site"
+     should match your product count.
+   * Open 3 random product pages on your phone: picture, price (when
+     signed in as approved), WhatsApp button.
+ EVERY MONTH
+   * Google Sheet: File > Make a copy (backup).
+   * Write down approved customers (Admin > Customers & access).
+   * Clerk > Users: look for strange sign-ups; ban obvious spam.
+   * MongoDB Atlas: confirm the cluster is "Active" (not paused).
+   * Remove people who should no longer see prices (set to Customer).
+ EVERY 6-12 MONTHS
+   * Rotate secrets if staff left: new MongoDB password, new Clerk secret
+     key, new Google robot key - update in Vercel and Redeploy.
+
+ "WHICH SERVICE IS THE PROBLEM?" CHEAT SHEET
+   Products missing/old           Sheet + Sync (OWNER-GUIDE)
+   Price/MRP not showing          approval (/admin), selling_price cell
+   Cannot sign in / sign up       Clerk keys (Part 4)
+   "Sheet not connected"          Google variables (Part 3)
+   Sync fails with database error MONGO_URL / Network Access (Part 2)
+   Pictures blank                 image_ref / sharing (Part 5)
+   Daily auto-sync not running    CRON_SECRET + Redeploy (Part 3)
+   Whole site shows an error      Vercel > Deployments > latest > "Logs";
+                                  send a screenshot of the error text to
+                                  your developer (hide any secrets)
+
+ SAFE-WORDING TO USE WHEN ASKING FOR HELP
+   "Admin says: <copy the yellow message>. I changed <what> at <time>."
+   Never send keys/passwords.
+
+
+---------------------------------------------------------------------
+ PART 7 - ONE-PAGE LAUNCH CHECKLIST
+---------------------------------------------------------------------
+ [ ] 1. Website saved to GitHub                       (Emergent: "Save to GitHub")
+ [ ] 2. Atlas: M0 cluster, user+password, 0.0.0.0/0, MONGO_URL ready
+ [ ] 3. Clerk: app created, Email+Google ON, two keys copied
+ [ ] 4. Google: Sheets API on, service account + key, Sheet shared (Viewer)
+ [ ] 5. Sheet imported from catalog-template.xlsx, products typed,
+        images in image_ref, dropdowns added
+ [ ] 6. Vercel: project imported, 12 variables added (Part 3.4), Deploy
+ [ ] 7. Settings > Cron Jobs shows ONE job (/api/cron/sync-catalog)
+ [ ] 8. Domain added (optional) and the two address variables updated
+ [ ] 9. Sign up with each admin email; open /admin; "Sync now" is green
+ [ ] 10. Sign up with a test customer email; approve it; check prices,
+         quotation cart and WhatsApp message on a phone
+ [ ] 11. Switch Clerk to Production keys before announcing the site
+ [ ] 12. Make a backup copy of the Google Sheet
+
+ Related files: OWNER-GUIDE.txt (daily use, Sheet columns, users),
+ SETUP.md (Vercel deployment), SHEET-GUIDE.md, .env.example,
+ catalog-template.xlsx, google-sheet-dropdowns.gs.
+
+ This file contains NO secret values. Keep it that way.
+=====================================================================
