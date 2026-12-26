@@ -3,9 +3,9 @@
 import Link from 'next/link';
 import { Lock, Clock } from 'lucide-react';
 import { useAccount } from './AccountProvider';
+import PriceBlock from './PriceBlock';
+import { priceInfo } from '@/lib/pricing';
 import { cn } from '@/lib/utils';
-
-const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
 // Shows the price only to approved customers / admins. Everyone else sees
 // a sign-in or "awaiting approval" hint. The price itself comes from the
@@ -33,8 +33,7 @@ export default function PriceTag({ slug, size = 'sm', className }) {
     );
   }
   const p = prices?.[slug];
-  if (p?.price != null) {
-    return <span className={cn('font-extrabold text-foreground', big ? 'text-2xl' : 'text-base', className)} data-testid="price-value">{inr.format(p.price)}</span>;
-  }
+  const info = priceInfo(p);
+  if (info.hasPrice) return <PriceBlock info={info} size={size} className={className} />;
   return <span className={cn(base, 'font-semibold text-foreground')} data-testid="price-text">{p?.text || 'Price on request'}</span>;
 }

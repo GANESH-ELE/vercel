@@ -6,8 +6,8 @@ import { useAccount } from './AccountProvider';
 import { useCart } from '@/lib/cart';
 import { quotationUrl } from '@/lib/whatsapp';
 import { WHATSAPP_GREEN } from '@/lib/config';
+import { priceInfo, savingText, cartTotals, formatINR } from '@/lib/pricing';
 
-const inr = new Intl.NumberFormat('en-IN', { style: 'currency', currency: 'INR', maximumFractionDigits: 2 });
 
 function Gate({ icon: Icon, title, text, href, cta }) {
   return (
@@ -30,10 +30,10 @@ export default function CartClient() {
 
   const lines = items.map((i) => {
     const p = prices?.[i.slug];
-    const unit = p?.price ?? null;
-    return { ...i, unit, priceText: p?.text || 'Price on request', total: unit != null ? unit * i.qty : null };
+    const info = priceInfo(p);
+    return { ...i, info, unit: info.hasPrice ? info.selling : null, mrp: info.hasSaving ? info.mrp : null, priceText: p?.text || 'Price on request', total: info.hasPrice ? info.selling * i.qty : null };
   });
-  const total = lines.reduce((s, l) => s + (l.total || 0), 0);
+  const totals = cartTotals(lines.map((l) => ({ qty: l.qty, info: l.info })));
   const unpriced = lines.filter((l) => l.unit == null).length;
 
   if (!items.length) {
@@ -56,7 +56,14 @@ export default function CartClient() {
             <div className="min-w-0 flex-1">
               <Link href={`/products/${l.slug}`} className="line-clamp-2 text-sm font-semibold text-foreground hover:text-primary">{l.name}</Link>
               <p className="text-xs text-muted-foreground">{[l.brandName, l.sku && `SKU ${l.sku}`].filter(Boolean).join(' · ')}</p>
-              <p className="mt-1 text-sm text-foreground">{l.unit != null ? `${inr.format(l.unit)} each` : l.priceText}</p>
+              {l.info.hasPrice ? (
+                <div className="mt-1 flex flex-wrap items-baseline gap-x-2 text-sm">
+                  <span className="font-bold text-foreground">{formatINR(l.unit)}</span>
+                  {l.mrp != null && <span className="text-xs text-muted-foreground line-through">{formatINR(l.mrp)}</span>}
+                  <span className="text-xs text-muted-foreground">each</span>
+                  {l.info.hasSaving && <span className="text-xs font-semibold text-emerald-600 dark:text-emerald-400">{savingText(l.info)}</span>}
+                </div>
+              ) : <p className="mt-1 text-sm text-foreground">{l.priceText}</p>}
             </div>
             <div className="flex items-center gap-1" role="group" aria-label={`Quantity for ${l.name}`}>
               <button type="button" aria-label="Decrease quantity" onClick={() => setQty(l.slug, l.qty - 1)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border hover:bg-secondary"><Minus className="h-4 w-4" /></button>
@@ -68,7 +75,7 @@ export default function CartClient() {
               />
               <button type="button" aria-label="Increase quantity" onClick={() => setQty(l.slug, l.qty + 1)} className="inline-flex h-9 w-9 items-center justify-center rounded-lg border border-border hover:bg-secondary"><Plus className="h-4 w-4" /></button>
             </div>
-            <div className="w-28 text-right text-sm font-extrabold text-foreground">{l.total != null ? inr.format(l.total) : '—'}</div>
+            <div className="w-28 text-right text-sm font-extrabold text-foreground">{l.total != null ? formatINR(l.total) : '—'}</div>
             <button type="button" aria-label={`Remove ${l.name}`} onClick={() => remove(l.slug)} className="rounded-lg p-2 text-muted-foreground hover:bg-secondary hover:text-destructive"><Trash2 className="h-4 w-4" /></button>
           </li>
         ))}
@@ -79,12 +86,14 @@ export default function CartClient() {
         <dl className="mt-3 space-y-1 text-sm">
           <div className="flex justify-between"><dt className="text-muted-foreground">Items</dt><dd className="font-semibold">{items.length}</dd></div>
           <div className="flex justify-between"><dt className="text-muted-foreground">Total quantity</dt><dd className="font-semibold">{units}</dd></div>
-          <div className="flex justify-between border-t border-border pt-2 text-base"><dt className="font-bold">Estimated total</dt><dd className="font-extrabold" data-testid="cart-total">{inr.format(total)}</dd></div>
+          {totals.hasSaving && <div className="flex justify-between"><dt className="text-muted-foreground">Total MRP</dt><dd className="text-muted-foreground line-through" data-testid="cart-mrp-total">{formatINR(totals.mrp)}</dd></div>}
+          {totals.hasSaving && <div className="flex justify-between font-semibold text-emerald-600 dark:text-emerald-400"><dt>You save</dt><dd data-testid="cart-save-total">{formatINR(totals.save)} ({totals.pct.toFixed(1)}%)</dd></div>}
+          <div className="flex justify-between border-t border-border pt-2 text-base"><dt className="font-bold">Estimated total</dt><dd className="font-extrabold" data-testid="cart-total">{formatINR(totals.selling)}</dd></div>
         </dl>
         {unpriced > 0 && <p className="mt-2 text-xs text-muted-foreground">{unpriced} item(s) have no fixed price and are not in the total — we will confirm them on WhatsApp.</p>}
         <p className="mt-2 text-xs text-muted-foreground">Taxes, delivery and stock are confirmed by our team.</p>
         <a
-          href={quotationUrl(lines, { customer: me?.name || me?.email || '', total })}
+          href={quotationUrl(lines, { customer: me?.name || me?.email || '', totals })}
           target="_blank" rel="noopener noreferrer"
           data-testid="cart-send-whatsapp"
           className="mt-4 inline-flex h-12 w-full items-center justify-center gap-2 rounded-lg text-sm font-bold text-white hover:brightness-95"

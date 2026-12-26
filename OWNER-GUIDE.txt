@@ -49,6 +49,8 @@ What your website does
    search, filters, product pages, photos, specifications).
 2. HIDES PRICES from everyone except customers you approve (and admins).
    Visitors who are not approved can only ask by WhatsApp.
+   Approved customers see the MRP (crossed out), your selling price and
+   how much they save (rupees and percent) on every product.
 3. Lets approved customers add products to a "Quotation" cart with
    quantities and send the complete list to your WhatsApp in one tap.
 4. Has a Pump Selector page where a customer can choose a water pump by
@@ -171,7 +173,13 @@ exactly as written below (small letters, underscores).
                                  paragraph (on a phone: new line key).
  specifications      optional    The specification table. See 2.3.
  applications        optional    Where the product is used. See 2.3.
- price               optional    A number (in rupees) or words. See 2.5.
+ mrp                 optional    The printed MRP (Maximum Retail Price), a
+                                 number in rupees. Shown struck-through.
+                                 See 2.5.
+ selling_price       optional    YOUR selling price: a number, or words like
+                                 "On request". See 2.5. (The old single
+                                 "price" column still works as the selling
+                                 price if you have no selling_price column.)
  stock_status        optional    In Stock / Made to Order / Out of Stock.
                                  See 2.6.
  image_ref           optional    Photo link(s) or photo file name.
@@ -185,13 +193,23 @@ exactly as written below (small letters, underscores).
  phase               for pumps   1  or  3   (single phase / three phase)
  type                for pumps   Submersible  or  Monoblock
  hp                  for pumps   A number: 0.5, 1, 1.5, 2 ...
- head_meters         for pumps   A number: the head in METERS, e.g. 30
-                                 (the website shows feet automatically)
- delivery_pipe_size  for pumps   e.g.  25 mm  or  1 inch
- suction_pipe_size   for pumps   e.g.  25 mm  - only for MONOBLOCK pumps;
+ body_type           for pumps   SS (Stainless Steel)  or  CI (Cast Iron)
+ head_feet           for pumps   MAXIMUM head in FEET, e.g. 120.
+                                 ALL water-head / delivery-range values on
+                                 the website are in FEET. (If you still have
+                                 an old head_meters column it is understood
+                                 and converted to feet automatically.)
+ delivery_size       for pumps   Pick from the dropdown: 1 inch, 1.25 inch,
+                                 1.5 inch, 2 inch, 2.5 inch, 3 inch.
+ suction_size        for pumps   Same dropdown. ONLY for MONOBLOCK pumps;
                                  leave empty for submersible pumps.
- These six values also appear in the product's specification table and
- in the PDF automatically - you do NOT need to repeat them in the
+ delivery_range_feet_lpm
+                     for pumps   How much water (LPM = litres per minute) the
+                                 pump gives at different heights. See 2.10.
+ (The older column names delivery_pipe_size and suction_pipe_size also
+  work. Heading names are not case-sensitive: DELIVERY_SIZE is fine.)
+ These values also appear in the product's specification table and in
+ the PDF automatically - you do NOT need to repeat them in the
  "specifications" column.
 
 2.3  Typing specifications and applications
@@ -252,23 +270,33 @@ RULES TO REMEMBER
    * Do NOT use merged cells, colour tricks or formulas that return
      errors in the data rows. Plain text and numbers work best.
 
-2.5  Prices
------------
-Type the price in the "price" column:
-   * A plain number:        2499          -> shows as  Rs. 2,499.00
-   * With symbols/commas:   Rs. 2,499 , 2,499 , 2499 INR  -> also fine
-   * Words (no number):     On request    -> shows exactly those words
-   * Empty                  -> customer sees "Price on request"
+2.5  Prices: MRP, selling price and savings
+-------------------------------------------
+Two columns control prices:
 
-Where prices appear:
-   * ONLY to approved customers and admins (product pages, cards,
-     quotation cart, pump PDFs).
-   * NEVER to visitors or unapproved accounts.
-   * Prices are stored separately from product text, so they cannot be
-     found in the public pages or the page source.
-Prices are assumed to be PER UNIT, in Indian rupees. The quotation cart
-multiplies by the quantity. Taxes/delivery are not added by the website
-(the quote message says "taxes, delivery and stock confirmed by team").
+   mrp            = the printed Maximum Retail Price      e.g. 9000
+   selling_price  = the price YOU sell at                  e.g. 7200
+
+What an approved customer sees (cards, product page, compare page, pump
+results, quotation cart and the WhatsApp quotation):
+
+        Rs. 7,200.00     Rs. 9,000.00      <- selling price (big), MRP (crossed out)
+        Save Rs. 1,800.00 (20.0%)           <- savings in rupees and percent
+
+   Savings % = (MRP - Selling price) / MRP x 100, rounded to 1 decimal.
+   Money is shown with the rupee sign, commas and 2 decimals.
+
+Rules:
+   * Type plain numbers: 7200, 7,200, Rs. 7200 are all fine.
+   * If MRP is empty, or not higher than the selling price, no MRP and no
+     savings are shown - only the selling price.
+   * If selling_price has words (e.g. On request) that word is shown.
+   * If both are empty the customer sees "Price on request".
+   * Both MRP and selling price are PRIVATE: they are shown ONLY to
+     approved customers and admins, never to visitors or unapproved
+     accounts, and they are never inside the public page code.
+   * The quotation cart multiplies by quantity and shows Total MRP,
+     "You save" and the Estimated total. Taxes/delivery are not added.
 
 2.6  Stock status
 -----------------
@@ -356,22 +384,47 @@ SAFETY BUILT IN
    [ ] Prices are numbers (or words like "On request")
    [ ] stock_status uses In Stock / Made to Order / Out of Stock
    [ ] Photos are web links or Drive links shared with "Anyone with the link"
-   [ ] Pump rows have phase (1 or 3), type, hp, head_meters, sizes
+   [ ] Pump rows have phase (1 or 3), type, hp, body_type, head_feet, sizes, range-LPM
    [ ] The Sheet is shared with the service-account email (once only)
 
-2.10  The Pump Selector (how pumps are listed)
-----------------------------------------------
+2.10  The Pump Selector (how pumps are listed and filtered)
+-----------------------------------------------------------
 * Any product that has pump columns filled is shown in the Pump
   Selector (normally everything in the "Domestic Pumps" tab).
-* Customers choose Phase, Type, HP, Head (in meters or feet - they type
-  the MINIMUM head they need), Delivery size, Brand. Each has an "ANY"
-  option. The Suction size box appears only after "Monoblock" is picked.
-* They tick pumps, then press "Download PDF" or "Print". The PDF has a
-  one-line comparison table plus a full specification page per pump.
-  Approved customers also get the price in the PDF.
-* For good results use consistent typing: phase as 1 or 3, type as
-  Submersible / Monoblock, sizes like "25 mm" (not "25MM", "1in" etc.
-  mix). Different spellings create separate choices in the drop-down.
+* Filters (each has "ANY"): Phase, Pump type, Power (HP), Delivery head
+  (in FEET), Delivery pipe size, Suction pipe size (appears only after
+  "Monoblock" is picked), Body type (tick SS and/or CI; tick none = ANY)
+  and Brand.
+* On the normal category / product listing pages, a "Body type" filter
+  (Any / SS / CI) also appears whenever pumps with a body type are listed.
+* DELIVERY HEAD AND LPM (how the range filter works)
+    - In the column delivery_range_feet_lpm type the ranges of heights
+      (in FEET) with the water flow (LPM) in each range. Easiest way:
+
+            0-50:100; 50-75:90; 75-100:80
+
+      meaning:  0 to 50 ft   -> 100 LPM
+                50 to 75 ft  ->  90 LPM
+                75 to 100 ft ->  80 LPM
+      (separate ranges with ; or a new line. "0 to 50 ft = 100 LPM" also
+       works. Developers may use JSON:
+       [{"range_start_feet":0,"range_end_feet":50,"lpm":100}] .)
+    - The customer types ONE number in "Delivery head (ft)", e.g. 60.
+    - A pump is shown if 60 falls inside ANY of its ranges. The end points
+      count (50 is inside 0-50 AND inside 50-75; the lower flow, 90, is
+      shown to be on the safe side).
+    - Under the pump the customer sees "At 60 ft: 90 LPM" and the whole
+      range list.
+    - A pump with NO ranges typed is still shown when the head is not
+      higher than its head_feet.
+    - A head that is outside every range shows "No pump matches".
+* Customers tick pumps, then press "Download PDF" or "Print". The PDF has
+  a one-line comparison table (head in feet, body type...) plus a full
+  specification page per pump with its range/LPM list. Approved
+  customers also get MRP, price and savings in the PDF.
+* Use consistent typing: phase as 1 or 3, type as Submersible / Monoblock,
+  body_type as SS / CI, sizes from the dropdown. Different spellings
+  create separate choices in the filters.
 
 2.11  Enquiry log (optional second Sheet)
 -----------------------------------------
@@ -384,6 +437,38 @@ and share that Sheet with the service-account email as EDITOR (this
 one needs permission to add rows). The WhatsApp message is still opened
 for the customer either way.
 
+
+2.12  Dropdown lists inside the Google Sheet (so nobody mistypes)
+-----------------------------------------------------------------
+The website cannot change your Sheet, so add the dropdowns yourself.
+EITHER way gives the same result:
+
+ WAY A - import the template (easiest if you are starting fresh)
+    The file catalog-template.xlsx already has dropdown arrows for:
+       delivery_size, suction_size : 1 inch, 1.25 inch, 1.5 inch,
+                                     2 inch, 2.5 inch, 3 inch
+       body_type : SS, CI      phase : 1, 3
+       type : Submersible, Monoblock
+       stock_status : In Stock, Made to Order, Out of Stock
+    Import it (see 2.1). Check by clicking a cell in the DELIVERY_SIZE
+    column - an arrow appears; typing something else is refused.
+
+ WAY B - add them to the Sheet you already have (one click)
+    1. Open your Sheet > Extensions > Apps Script. Delete any code.
+    2. Open the file  google-sheet-dropdowns.gs  from this project, copy ALL
+       of it and paste it there. Click the Save (disk) icon.
+    3. At the top pick  applyPumpDropdowns  and press Run.
+    4. First time only: Review permissions > your account > Advanced >
+       "Go to project (unsafe)" > Allow. (It only edits your own sheet.)
+    5. A message lists the columns that got dropdowns.
+
+ WAY C - by hand (one column at a time)
+    Click the column letter > Data > Data validation > Add rule >
+    Criteria: "Dropdown" > type each value > Done. Set "If the data is
+    invalid" to "Reject the input".
+
+ Existing cells that already contain other text (like "25 mm") stay as
+ they are but are marked invalid; replace them with a value from the list.
 
 =====================================================================
  PART 3 - USERS: CUSTOMERS, APPROVAL AND ADMINS
@@ -738,10 +823,13 @@ DO NOT:
  NEW ADMIN        add email to ADMIN_EMAIL (Vercel) and redeploy, or set
                   Access to Admin
  CHANGE SETTINGS  Vercel > Settings > Environment Variables > Redeploy
- PUMPS            "Domestic Pumps" tab with phase / type / hp / head_meters /
+ PUMPS            "Domestic Pumps" tab with phase / type / hp / head_feet /
                   delivery_pipe_size / suction_pipe_size
  STOCK WORDS      In Stock / Made to Order / Out of Stock
- PRICE WORDS      number, or "On request"
+ PRICES          mrp (crossed out) + selling_price -> shows "Save Rs X (Y%)"
+ PUMP DATA        body_type SS/CI, head_feet, delivery_size, suction_size,
+                  delivery_range_feet_lpm  e.g.  0-50:100; 50-75:90
+ DROPDOWNS        import catalog-template.xlsx or run google-sheet-dropdowns.gs
  PHOTOS           web link or Google Drive link ("Anyone with the link")
 
  Important addresses
@@ -758,7 +846,8 @@ DO NOT:
    SHEET-GUIDE.md    short technical version of Part 2
    .env.example      the list of environment variables with examples
    vercel.json       the single daily sync schedule
-   catalog-template.xlsx   empty product Sheet with all tabs/headings
+   catalog-template.xlsx   empty product Sheet with all tabs/headings/dropdowns
+   google-sheet-dropdowns.gs   one-click dropdowns for your existing Sheet
 
  Reminder: this guide contains NO secret values. Never write your real
  keys into this file.

@@ -10,7 +10,9 @@ import AvailabilityBadge from './AvailabilityBadge';
 import { useAccount } from './AccountProvider';
 import { productEnquiryUrl } from '@/lib/whatsapp';
 import { WHATSAPP_GREEN } from '@/lib/config';
-import { ANY, DEFAULT_FILTERS, filterPumps, pumpOptions, phaseLabel, fmtNum, headLabel } from '@/lib/pumps';
+import { ANY, DEFAULT_FILTERS, BODY_OPTIONS, filterPumps, flowAtHead, pumpOptions, phaseLabel, fmtNum, headLabel, bodyLabel } from '@/lib/pumps';
+import { parseNumber } from '@/lib/pumps';
+import { rangeLabel } from '@/lib/pump-ranges';
 
 const selectCls = 'h-11 w-full rounded-lg border border-border bg-background px-3 text-sm font-medium text-foreground focus:outline-none focus:ring-2 focus:ring-ring';
 
@@ -49,7 +51,7 @@ export default function PumpSelector({ pumps = [] }) {
 
   const filtersText = [
     f.phase !== ANY && phaseLabel(f.phase), f.type !== ANY && f.type, f.hp !== ANY && `${f.hp} HP`,
-    f.head && `head >= ${f.head} ${f.headUnit}`, f.delivery !== ANY && `delivery ${f.delivery}`,
+    f.head && `delivery head ${f.head} ft`, f.body.length > 0 && `body ${f.body.join(' / ')}`, f.delivery !== ANY && `delivery ${f.delivery}`,
     monoblock && f.suction !== ANY && `suction ${f.suction}`, f.brand !== ANY && f.brand,
   ].filter(Boolean).join(', ');
 
@@ -104,19 +106,11 @@ export default function PumpSelector({ pumps = [] }) {
           <Field label="Power (HP)">
             <Select value={f.hp} onChange={set('hp')} options={opts.hps.map((h) => ({ value: String(h), label: `${fmtNum(h)} HP` }))} testId="pump-hp" />
           </Field>
-          <Field label="Head needed (at least)" hint="How high the water must be lifted. Pumps with this head or more are shown.">
-            <div className="flex gap-2">
-              <input
-                type="number" inputMode="decimal" min="0" placeholder="ANY" value={f.head}
-                onChange={(e) => set('head')(e.target.value)} className={selectCls} data-testid="pump-head" aria-label="Head needed"
-              />
-              <div className="flex shrink-0 overflow-hidden rounded-lg border border-border" role="group" aria-label="Head unit">
-                {['m', 'ft'].map((u) => (
-                  <button key={u} type="button" onClick={() => set('headUnit')(u)} aria-pressed={f.headUnit === u} data-testid={`pump-unit-${u}`}
-                    className={`px-3 text-sm font-bold ${f.headUnit === u ? 'bg-primary text-primary-foreground' : 'bg-background text-foreground hover:bg-secondary'}`}>{u === 'm' ? 'Meters' : 'Feet'}</button>
-                ))}
-              </div>
-            </div>
+          <Field label="Delivery head (ft)" hint="How high (in feet) the water must be lifted. Pumps that work at this head are shown.">
+            <input
+              type="number" inputMode="decimal" min="0" placeholder="ANY" value={f.head}
+              onChange={(e) => set('head')(e.target.value)} className={selectCls} data-testid="pump-head" aria-label="Delivery head in feet"
+            />
           </Field>
           <Field label="Delivery pipe size">
             <Select value={f.delivery} onChange={set('delivery')} options={opts.deliveries.map((d) => ({ value: d, label: d }))} testId="pump-delivery" />
@@ -128,6 +122,19 @@ export default function PumpSelector({ pumps = [] }) {
           ) : (
             <p className="rounded-lg bg-secondary px-3 py-2 text-xs text-muted-foreground" data-testid="pump-suction-note">Choose pump type “Monoblock” to filter by suction pipe size.</p>
           )}
+          <Field label="Body type" hint="Tick none for ANY.">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Body type">
+              {BODY_OPTIONS.map((o) => {
+                const on = f.body.includes(o.value);
+                return (
+                  <label key={o.value} className={`inline-flex h-10 cursor-pointer items-center gap-2 rounded-lg border px-3 text-sm font-semibold ${on ? 'border-primary bg-accent text-primary' : 'border-border bg-background text-foreground hover:bg-secondary'}`}>
+                    <input type="checkbox" checked={on} onChange={() => setF((cur) => ({ ...cur, body: on ? cur.body.filter((b) => b !== o.value) : [...cur.body, o.value] }))} className="h-4 w-4 accent-primary" data-testid={`pump-body-${o.value}`} />
+                    {o.label}
+                  </label>
+                );
+              })}
+            </div>
+          </Field>
           <Field label="Brand">
             <Select value={f.brand} onChange={set('brand')} options={opts.brands.map((b) => ({ value: b, label: b }))} testId="pump-brand" />
           </Field>
@@ -178,11 +185,25 @@ export default function PumpSelector({ pumps = [] }) {
                   <dl className="mt-2 grid grid-cols-2 gap-x-4 gap-y-1 text-xs sm:grid-cols-3">
                     {[
                       ['Phase', phaseLabel(p.phase)], ['Type', p.type || '—'], ['Power', p.hp != null ? `${fmtNum(p.hp)} HP` : '—'],
-                      ['Head', headLabel(p)], ['Delivery', p.delivery || '—'], ['Suction', p.type === 'Monoblock' ? p.suction || '—' : 'n/a'],
+                      ['Max head', headLabel(p)], ['Body', bodyLabel(p)], ['Delivery', p.delivery || '—'], ['Suction', p.type === 'Monoblock' ? p.suction || '—' : 'n/a'],
                     ].map(([k, v]) => (
                       <div key={k} className="flex gap-1"><dt className="text-muted-foreground">{k}:</dt><dd className="font-semibold text-foreground">{v}</dd></div>
                     ))}
                   </dl>
+                  {(() => {
+                    const h = parseNumber(f.head);
+                    const lpm = h != null ? flowAtHead(p, h) : null;
+                    return (
+                      <>
+                        {lpm != null && <p className="mt-2 text-sm font-semibold text-emerald-700 dark:text-emerald-400" data-testid={`pump-flow-${p.slug}`}>At {h} ft: {fmtNum(lpm)} LPM</p>}
+                        {p.ranges?.length > 0 && (
+                          <p className="mt-1 text-[11px] text-muted-foreground" data-testid={`pump-ranges-${p.slug}`}>
+                            Delivery range: {p.ranges.map((r) => `${rangeLabel(r)} → ${fmtNum(r.lpm)} LPM`).join('  ·  ')}
+                          </p>
+                        )}
+                      </>
+                    );
+                  })()}
                   <div className="mt-3 flex flex-wrap items-center gap-3">
                     <PriceTag slug={p.slug} />
                     <AvailabilityBadge availability={p.availability} />

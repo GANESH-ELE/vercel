@@ -21,25 +21,38 @@ Row 1 = headers (any order, case-insensitive):
 | `long_description` | Full description (blank line = new paragraph) |
 | `specifications` | One per line, or separated by `;` — `Label: Value` e.g. `Size: 1.5 sq.mm; Length: 90 m` |
 | `applications` | One per line, or separated by `;` |
-| `price` | Number (₹ and commas are fine) or text like `On request`. **Only approved customers and admins see it.** |
+| `mrp` | Printed Maximum Retail Price (number). Shown struck-through. **Only approved customers and admins see it.** |
+| `selling_price` | Your selling price (number) or text like `On request`. Shown prominently with `Save ₹X (Y%)` = (MRP − selling) ÷ MRP. An older single `price` column still works as the selling price. |
 | `stock_status` | `In Stock`, `Made to Order`, `Out of Stock` (anything else = "Enquire for Availability") |
 | `image_ref` | Photo web link(s), Google Drive share link(s) (file must be "Anyone with the link"), or a file name placed in `public/products/`. Several = separate with new lines. |
 | `featured` | Optional: `TRUE` to show on the home page |
 
-`Domestic Pumps` tab also: `phase`, `type`, `hp`, `head_meters`, `delivery_pipe_size`, `suction_pipe_size`
-(shown in the specifications table and compare page).
+`Domestic Pumps` tab also: `phase` (1/3), `type` (Submersible/Monoblock), `hp`, `body_type` (SS or CI), `head_feet` (maximum head in **feet**),
+`delivery_size` and `suction_size` (dropdown: 1, 1.25, 1.5, 2, 2.5, 3 inch), `delivery_range_feet_lpm`
+(shown in the specifications table and compare page). Older names `delivery_pipe_size`, `suction_pipe_size` and `head_meters` still work (metres are converted to feet).
 
 ## Pump Selector
 
 The **Pump Selector** page (`/pump-selector`) lists every product that has pump columns filled in (normally the *Domestic Pumps* tab).
 
-- `phase`: `1` or `3` (also understood: Single / Three phase)
+- `phase`: `1` or `3`
 - `type`: `Submersible` or `Monoblock`
 - `hp`: a number such as `0.5`, `1`, `1.5`
-- `head_meters`: a number (the page also shows feet and lets customers filter in either unit)
-- `delivery_pipe_size`, `suction_pipe_size`: e.g. `25 mm` or `1 inch` (suction applies to monoblock pumps only)
+- `body_type`: `SS` (Stainless Steel) or `CI` (Cast Iron) — gives the **Body type** filter
+- `head_feet`: maximum head in **feet** (all water-head values on the site are in feet)
+- `delivery_size`, `suction_size`: pick from the dropdown (`1 inch` … `3 inch`); suction applies to monoblock pumps only
+- `delivery_range_feet_lpm`: the flow (litres per minute) the pump gives at different heads. Type it as
+  `0-50:100; 50-75:90; 75-100:80` (0–50 ft = 100 LPM, 50–75 ft = 90 LPM, 75–100 ft = 80 LPM).
+  JSON also works: `[{"range_start_feet":0,"range_end_feet":50,"lpm":100}]`.
 
-Customers can tick pumps and **Download / Print PDF** a comparison with full specifications. Prices are never shown to guests and appear in the PDF only for approved customers.
+**Delivery-head filter:** the customer types one head in feet. A pump is shown if that head lies inside **any** of its ranges
+(both end points included). At a shared boundary (e.g. 50 ft in `0-50` and `50-75`) the lower flow is shown. A pump with no ranges is
+shown when the head is not above its `head_feet`.
+
+Dropdown lists in the Sheet: import `public/catalog-template.xlsx` (lists are built in) **or** paste `google-sheet-dropdowns.gs`
+into *Extensions → Apps Script* and run `applyPumpDropdowns` once.
+
+Customers can tick pumps and **Download / Print PDF** a comparison with full specifications. Prices (MRP, selling price, savings) are never shown to guests and appear in the PDF only for approved customers.
 
 ## Sync
 

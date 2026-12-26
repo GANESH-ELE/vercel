@@ -7,6 +7,7 @@ import { Sheet, SheetContent, SheetTrigger, SheetHeader, SheetTitle } from '@/co
 import Filters from './Filters';
 import ProductGrid from './ProductGrid';
 import { filterProductsByQuery, tokenizeQuery } from '@/lib/data';
+import { normBody, BODY_LABEL } from '@/lib/pumps';
 
 function sortProducts(list, sort, hasQuery) {
   const arr = [...list];
@@ -43,6 +44,7 @@ export default function CatalogExplorer({
     category: lockedCategory || (showCategory ? (sp.get('category') || '') : ''),
     brand: showBrand ? (sp.get('brand') || '') : '',
     sub: sp.get('sub') || '',
+    body: ['SS', 'CI'].includes(sp.get('body')) ? sp.get('body') : '',
     availability: sp.get('availability') || '',
     sort: sp.get('sort') || (presetQuery ? 'relevance' : 'featured'),
   });
@@ -57,6 +59,7 @@ export default function CatalogExplorer({
       if (merged.category && !lockedCategory) params.set('category', merged.category);
       if (merged.brand) params.set('brand', merged.brand);
       if (merged.sub) params.set('sub', merged.sub);
+      if (merged.body) params.set('body', merged.body);
       if (merged.availability) params.set('availability', merged.availability);
       if (merged.sort && merged.sort !== 'featured' && merged.sort !== 'relevance') params.set('sort', merged.sort);
       const qs = params.toString();
@@ -101,15 +104,23 @@ export default function CatalogExplorer({
   const categoryCounts = useMemo(() => countBy(categoryScope, 'category'), [categoryScope]);
   const brandCounts = useMemo(() => countBy(brandScope, 'brand'), [brandScope]);
 
+  // Pump body type (SS / CI): only offered when pumps with a body type are in view.
+  const bodyOptions = useMemo(() => {
+    const counts = {};
+    brandScope.forEach((p) => { const b = normBody(p.pump?.body_type); if (b === 'SS' || b === 'CI') counts[b] = (counts[b] || 0) + 1; });
+    return ['SS', 'CI'].filter((b) => counts[b]).map((b) => ({ value: b, label: BODY_LABEL[b], count: counts[b] }));
+  }, [brandScope]);
+
   const filtered = useMemo(() => {
-    const list = brandScope.filter((p) => !value.brand || p.brand === value.brand);
+    const list = brandScope.filter((p) => (!value.brand || p.brand === value.brand) && (!value.body || normBody(p.pump?.body_type) === value.body));
     return sortProducts(list, value.sort, !!tokenizeQuery(presetQuery || value.q).length);
-  }, [brandScope, value.brand, value.sort, value.q, presetQuery]);
+  }, [brandScope, value.brand, value.body, value.sort, value.q, presetQuery]);
 
   const nameOf = (arr, slug) => arr.find((x) => x.slug === slug)?.name || slug;
   const chips = [
     !lockedCategory && value.category && { key: 'category', label: nameOf(categories, value.category) },
     value.sub && { key: 'sub', label: value.sub },
+    value.body && { key: 'body', label: BODY_LABEL[value.body] },
     value.brand && { key: 'brand', label: nameOf(brands, value.brand) },
     value.availability && { key: 'availability', label: value.availability },
     showSearch && value.q && { key: 'q', label: `“${value.q}”` },
@@ -124,6 +135,7 @@ export default function CatalogExplorer({
       brands={brands}
       categoryCounts={categoryCounts}
       subcategories={subcategories}
+      bodyOptions={bodyOptions}
       brandCounts={brandCounts}
       totalInScope={brandScope.length}
       showCategory={showCategory}
